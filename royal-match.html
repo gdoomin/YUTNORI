@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>로열 매치 프로토타입 | Royal Match Core</title>
+  <style>
+    :root {
+      --bg-sky: linear-gradient(180deg, #1b6dc8 0%, #3799e8 38%, #63c7b2 72%, #3f8a36 100%);
+      --hud-bg: linear-gradient(180deg, #1a54a6 0%, #103a7a 100%);
+      --panel-cream: linear-gradient(180deg, #fff8e6 0%, #f3e4bf 100%);
+      --gold: #f5b935;
+      --gold-dark: #c98512;
+      --board-frame: #d89b2b;
+      --cell-a: #2c4a70;
+      --cell-b: #243e5f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: #103a7a;
+      color: #fff;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-sky);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0,0,0,0.45);
+    }
+
+    /* 상단 배경 풍경 (성/호수/잔디 느낌) */
+    .scenery {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .scenery-lake {
+      position: absolute;
+      top: 90px;
+      left: -10%;
+      right: -10%;
+      height: 220px;
+      background: linear-gradient(180deg, #27a7d8 0%, #48c9e8 100%);
+      border-top: 6px solid #4ca64c;
+      opacity: 0.72;
+    }
+    .scenery-lawn {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 46%;
+      background: radial-gradient(circle at 50% 0%, #63aa38 0%, #3d7b24 85%);
+      border-top: 4px solid #c9b58c;
+    }
+
+    /* 상단 HUD */
+    .hud {
+      position: relative;
+      z-index: 5;
+      background: var(--hud-bg);
+      border-bottom: 4px solid var(--gold);
+      padding: calc(env(safe-area-inset-top, 6px) + 8px) 12px 10px;
+      display: grid;
+      grid-template-columns: 1fr 82px 1fr;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 5px 16px rgba(0,0,0,0.35);
+    }
+
+    .hud-box {
+      background: var(--panel-cream);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 6px 8px;
+      color: #3a2610;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12), 0 3px 0 #0a2552;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-label {
+      background: linear-gradient(180deg, #2977d5 0%, #174c94 100%);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      margin-top: -16px;
+      margin-bottom: 5px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+
+    .goals-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-weight: 900;
+      font-size: 16px;
+      position: relative;
+    }
+
+    .goal-icon {
+      font-size: 23px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25));
+    }
+
+    .goal-count {
+      color: #2c1a05;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .goal-done {
+      color: #1a9e3a;
+      font-size: 18px;
+    }
+
+    .king-frame {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      background: radial-gradient(circle at 50% 30%, #ffe69a 0%, #e09924 100%);
+      border: 4px solid var(--gold);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 2px 6px rgba(255,255,255,0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .king-face {
+      font-size: 42px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+
+    .king-badge {
+      position: absolute;
+      bottom: -8px;
+      background: #174c94;
+      color: #ffd866;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+    }
+
+    .moves-num {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+      color: #2b1d0b;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    .moves-num.low {
+      color: #d92626;
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    /* 보드 영역 */
+    .board-stage {
+      flex: 1;
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      min-height: 0;
+    }
+
+    .combo-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      background: linear-gradient(180deg, #ffdf6b 0%, #f5941d 100%);
+      color: #4a1e00;
+      font-weight: 900;
+      font-size: 18px;
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 2.5px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 20;
+    }
+
+    .combo-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.06);
+    }
+
+    .board-wrap {
+      width: min(94vw, 392px);
+      aspect-ratio: 8 / 9;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      gap: 2px;
+      padding: 6px;
+      border-radius: 16px;
+      position: relative;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+
+    .cell.valid {
+      background: rgba(25, 48, 82, 0.86);
+      border: 1.5px solid rgba(255, 212, 102, 0.35);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
+    }
+
+    .cell.valid.alt {
+      background: rgba(34, 63, 104, 0.86);
+    }
+
+    .cell.void {
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .cell.selected {
+      outline: 3px solid #ffe45e;
+      outline-offset: -2px;
+      background: rgba(255, 228, 94, 0.25);
+      z-index: 3;
+    }
+
+    .cell.hammer-target {
+      cursor: crosshair;
+      animation: wiggle 0.45s infinite alternate;
+    }
+
+    @keyframes wiggle {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.03); }
+    }
+
+    /* 타일 디자인 */
+    .tile {
+      width: 88%;
+      height: 88%;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: clamp(20px, 5.4vw, 27px);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.45);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      cursor: pointer;
+    }
+
+    .tile.pop {
+      animation: popIn 0.24s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: translateY(-22px) scale(0.85); opacity: 0.4; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .tile.clearing {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+
+    /* 4종 기본 젬 */
+    .gem-crown {
+      background: linear-gradient(160deg, #ffe55c 0%, #f09d12 100%);
+      border: 2px solid #fff3a1;
+    }
+    .gem-shield {
+      background: linear-gradient(160deg, #4db5ff 0%, #155ed1 100%);
+      border: 2px solid #9ad7ff;
+    }
+    .gem-ruby {
+      background: linear-gradient(160deg, #ff5f6d 0%, #c8142b 100%);
+      border: 2px solid #ffadb5;
+    }
+    .gem-leaf {
+      background: linear-gradient(160deg, #56e375 0%, #1b8c38 100%);
+      border: 2px solid #a8f7b8;
+    }
+
+    /* 특수 블록: 로켓 / TNT */
+    .tile.special-rocket-h, .tile.special-rocket-v {
+      background: linear-gradient(160deg, #ff8533 0%, #1e62d0 100%);
+      border: 2.5px solid #ffe46b;
+      box-shadow: 0 0 10px rgba(255, 215, 70, 0.65), 0 3px 0 rgba(0,0,0,0.4);
+    }
+    .tile.special-tnt {
+      background: radial-gradient(circle at 35% 30%, #ff6b4a 0%, #991a0d 100%);
+      border: 2.5px solid #ffd859;
+      box-shadow: 0 0 12px rgba(255, 90, 40, 0.75), 0 3px 0 rgba(0,0,0,0.45);
+    }
+    .tnt-tag {
+      position: absolute;
+      bottom: 1px;
+      font-size: 8px;
+      font-weight: 900;
+      background: #ffd859;
+      color: #6b1100;
+      padding: 0 4px;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+
+    /* 목표 장애물: 조개 & 도자기 */
+    .tile.obs-clam {
+      background: linear-gradient(160deg, #ffb7d5 0%, #e46c9e 100%);
+      border: 2px solid #ffe1ee;
+    }
+    .tile.obs-clam.open {
+      background: linear-gradient(160deg, #ffe0ee 0%, #f08cb6 100%);
+      border: 2.5px solid #7cf2ff;
+      box-shadow: 0 0 10px rgba(124, 242, 255, 0.7), 0 3px 0 rgba(0,0,0,0.35);
+    }
+    .tile.obs-vase {
+      background: linear-gradient(160deg, #b58cff 0%, #5c2da6 100%);
+      border: 2px solid #e1d0ff;
+    }
+    .tile.obs-vase.cracked {
+      background: linear-gradient(160deg, #986ce6 0%, #441d80 100%);
+      border: 2px dashed #ffd166;
+    }
+
+    .hp-pip {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 9px;
+      font-weight: 900;
+      background: rgba(0,0,0,0.62);
+      color: #fff;
+      border-radius: 999px;
+      padding: 0 4px;
+      line-height: 1.3;
+    }
+
+    /* 폭발 이펙트 라인 */
+    .fx-beam {
+      position: absolute;
+      background: linear-gradient(90deg, rgba(255,255,255,0), #ffe76b, #fff, #ffe76b, rgba(255,255,255,0));
+      z-index: 15;
+      pointer-events: none;
+      animation: beamFade 0.35s ease-out forwards;
+    }
+    @keyframes beamFade {
+      0% { opacity: 1; transform: scale(0.9); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+
+    /* 하단 부스터 바 */
+    .footer-bar {
+      position: relative;
+      z-index: 5;
+      padding: 6px 14px calc(env(safe-area-inset-bottom, 8px) + 10px);
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .booster-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3.5px solid var(--gold);
+      background: radial-gradient(circle at 35% 25%, #3787eb 0%, #144385 100%);
+      color: #fff;
+      font-size: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+      transition: transform 0.12s ease;
+    }
+
+    .booster-btn:active { transform: scale(0.92); }
+    .booster-btn.active {
+      border-color: #6cff7c;
+      box-shadow: 0 0 16px #6cff7c;
+      transform: scale(1.06);
+    }
+    .booster-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .booster-count {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      background: #2ab83e;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .booster-sub {
+      font-size: 9px;
+      font-weight: 700;
+      margin-top: -2px;
+    }
+
+    /* 결과 모달 */
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 22, 48, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 320px;
+      background: var(--panel-cream);
+      border: 4px solid var(--gold);
+      border-radius: 22px;
+      padding: 24px 18px;
+      text-align: center;
+      color: #3a2610;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 900;
+      margin: 6px 0 8px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #5c4324;
+      margin-bottom: 18px;
+    }
+
+    .play-again-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(180deg, #3ad150 0%, #1d962f 100%);
+      border-bottom: 4px solid #13691f;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="scenery">
+      <div class="scenery-lake"></div>
+      <div class="scenery-lawn"></div>
+    </div>
+
+    <header class="hud">
+      <div class="hud-box">
+        <div class="hud-label">목표</div>
+        <div class="goals-row">
+          <div class="goal-item">
+            <span class="goal-icon">🦪</span>
+            <span class="goal-count" id="goalClam">12</span>
+          </div>
+          <div class="goal-item">
+            <span class="goal-icon">🏺</span>
+            <span class="goal-count" id="goalVase">3</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="king-frame">
+        <div class="king-face" id="kingFace">🤴</div>
+        <div class="king-badge" id="kingMsg">ROYAL</div>
+      </div>
+
+      <div class="hud-box">
+        <div class="hud-label">남은 이동</div>
+        <div class="moves-num" id="movesLeft">24</div>
+      </div>
+    </header>
+
+    <main class="board-stage">
+      <div class="combo-banner" id="comboBanner">ROYAL COMBO!</div>
+      <div class="board-wrap" id="board"></div>
+    </main>
+
+    <footer class="footer-bar">
+      <button class="booster-btn" id="hammerBtn" title="로열 해머 (원하는 칸 1회 타격)">
+        <span>🔨</span>
+        <span class="booster-sub">해머</span>
+        <span class="booster-count" id="hammerCount">2</span>
+      </button>
+      <button class="booster-btn" id="shuffleBtn" title="블록 다시 섞기">
+        <span>🔀</span>
+        <span class="booster-sub">섞기</span>
+      </button>
+      <button class="booster-btn" id="soundBtn" title="효과음 켜기/끄기">
+        <span id="soundIcon">🔊</span>
+        <span class="booster-sub">소리</span>
+      </button>
+      <button class="booster-btn" id="restartBtn" title="새 게임">
+        <span>🔄</span>
+        <span class="booster-sub">새판</span>
+      </button>
+    </footer>
+
+    <div class="modal" id="resultModal">
+      <div class="modal-card">
+        <div style="font-size: 52px;" id="modalEmoji">🏆</div>
+        <div class="modal-title" id="modalTitle">레벨 클리어!</div>
+        <div class="modal-desc" id="modalDesc">모든 조개와 도자기를 멋지게 해결했어!</div>
+        <button class="play-again-btn" id="modalBtn">한 판 더 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROWS = 9;
+    const COLS = 8;
+
+    // 사진 속 계단형 보드 마스크 (1 = 유효 칸, 0 = 빈 공간)
+    const BOARD_MASK = [
+      [1,1,0,0,0,0,0,0],
+      [1,1,0,0,0,0,0,0],
+      [1,1,1,1,0,0,0,0],
+      [1,1,1,1,0,0,0,0],
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1]
+    ];
+
+    const GEMS = ['crown', 'shield', 'ruby', 'leaf'];
+    const GEM_EMOJI = {
+      crown: '👑',
+      shield: '🛡️',
+      ruby: '💎',
+      leaf: '🍀',
+      'rocket-h': '🚀',
+      'rocket-v': '🚀',
+      tnt: '🧨',
+      clam: '🦪',
+      vase: '🏺'
+    };
+
+    let grid = [];
+    let moves = 24;
+    let goals = { clam: 12, vase: 3 };
+    let hammers = 2;
+    let hammerMode = false;
+    let soundOn = true;
+    let busy = false;
+    let selected = null;
+    let touchStart = null;
+    let audioCtx = null;
+
+    const boardEl = document.getElementById('board');
+    const goalClamEl = document.getElementById('goalClam');
+    const goalVaseEl = document.getElementById('goalVase');
+    const movesEl = document.getElementById('movesLeft');
+    const kingFaceEl = document.getElementById('kingFace');
+    const kingMsgEl = document.getElementById('kingMsg');
+    const comboBannerEl = document.getElementById('comboBanner');
+    const hammerBtn = document.getElementById('hammerBtn');
+    const hammerCountEl = document.getElementById('hammerCount');
+    const resultModal = document.getElementById('resultModal');
+
+    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    function playMatchSound(combo) {
+      playTone(440 + combo * 90, 0.12, 'triangle', 0.1);
+      setTimeout(() => playTone(620 + combo * 90, 0.14, 'sine', 0.08), 55);
+    }
+
+    function playBoomSound() {
+      playTone(130, 0.25, 'sawtooth', 0.14);
+      setTimeout(() => playTone(85, 0.22, 'square', 0.12), 60);
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function isValid(r, c) {
+      return r >= 0 && r < ROWS && c >= 0 && c < COLS && BOARD_MASK[r][c] === 1;
+    }
+
+    function randomGem() {
+      return { kind: 'gem', color: GEMS[Math.floor(Math.random() * GEMS.length)] };
+    }
+
+    function initGame() {
+      moves = 24;
+      goals = { clam: 12, vase: 3 };
+      hammers = 2;
+      hammerMode = false;
+      busy = false;
+      selected = null;
+      resultModal.classList.remove('show');
+      hammerBtn.classList.remove('active');
+
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+      // 사진처럼 왼쪽 열 중심 진주 조개 12개 + 도자기 3개 배치
+      const clamCoords = [
+        [0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],
+        [4,1],[5,1],[6,1],[7,1]
+      ];
+      const vaseCoords = [[8,1],[8,4],[6,6]];
+
+      clamCoords.forEach(([r, c]) => { grid[r][c] = { kind: 'clam', hp: 2 }; });
+      vaseCoords.forEach(([r, c]) => { grid[r][c] = { kind: 'vase', hp: 2 }; });
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isValid(r, c) || grid[r][c]) continue;
+          let g;
+          do {
+            g = randomGem();
+          } while (
+            (c >= 2 && grid[r][c-1]?.color === g.color && grid[r][c-2]?.color === g.color) ||
+            (r >= 2 && grid[r-1][c]?.color === g.color && grid[r-2][c]?.color === g.color)
+          );
+          grid[r][c] = g;
+        }
+      }
+
+      // 초반 손맛을 위해 로켓 1개, TNT 1개 기본 배치
+      grid[5][2] = { kind: 'rocket-h' };
+      grid[7][6] = { kind: 'tnt' };
+
+      updateHud();
+      renderBoard();
+    }
+
+    function updateHud() {
+      if (goals.clam <= 0) {
+        goalClamEl.textContent = '✓';
+        goalClamEl.className = 'goal-count goal-done';
+      } else {
+        goalClamEl.textContent = goals.clam;
+        goalClamEl.className = 'goal-count';
+      }
+
+      if (goals.vase <= 0) {
+        goalVaseEl.textContent = '✓';
+        goalVaseEl.className = 'goal-count goal-done';
+      } else {
+        goalVaseEl.textContent = goals.vase;
+        goalVaseEl.className = 'goal-count';
+      }
+
+      movesEl.textContent = moves;
+      movesEl.className = moves <= 5 ? 'moves-num low' : 'moves-num';
+      hammerCountEl.textContent = hammers;
+      hammerBtn.disabled = hammers <= 0;
+
+      if (goals.clam <= 0 && goals.vase <= 0) {
+        kingFaceEl.textContent = '🥳';
+        kingMsgEl.textContent = 'WIN!';
+      } else if (moves <= 5) {
+        kingFaceEl.textContent = '😰';
+        kingMsgEl.textContent = 'HURRY';
+      } else {
+        kingFaceEl.textContent = '🤴';
+        kingMsgEl.textContent = 'ROYAL';
+      }
+    }
+
+    function renderBoard(clearingSet = new Set()) {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          const valid = isValid(r, c);
+          cell.className = valid ? `cell valid ${(r + c) % 2 === 0 ? '' : 'alt'}` : 'cell void';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (selected && selected.r === r && selected.c === c) {
+            cell.classList.add('selected');
+          }
+          if (hammerMode && valid && grid[r][c]) {
+            cell.classList.add('hammer-target');
+          }
+
+          if (valid && grid[r][c]) {
+            const t = grid[r][c];
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            if (clearingSet.has(`${r},${c}`)) tile.classList.add('clearing');
+
+            if (t.kind === 'gem') {
+              tile.classList.add(`gem-${t.color}`);
+              tile.textContent = GEM_EMOJI[t.color];
+            } else if (t.kind === 'rocket-h' || t.kind === 'rocket-v') {
+              tile.classList.add(`special-${t.kind}`);
+              tile.textContent = '🚀';
+              const dir = document.createElement('span');
+              dir.className = 'tnt-tag';
+              dir.textContent = t.kind === 'rocket-h' ? '↔' : '↕';
+              tile.appendChild(dir);
+            } else if (t.kind === 'tnt') {
+              tile.classList.add('special-tnt');
+              tile.textContent = '🧨';
+              const tag = document.createElement('span');
+              tag.className = 'tnt-tag';
+              tag.textContent = 'TNT';
+              tile.appendChild(tag);
+            } else if (t.kind === 'clam') {
+              tile.classList.add('obs-clam');
+              if (t.hp === 1) tile.classList.add('open');
+              tile.textContent = t.hp === 1 ? '🫧' : '🦪';
+              const pip = document.createElement('span');
+              pip.className = 'hp-pip';
+              pip.textContent = t.hp === 1 ? '진주!' : '2';
+              tile.appendChild(pip);
+            } else if (t.kind === 'vase') {
+              tile.classList.add('obs-vase');
+              if (t.hp === 1) tile.classList.add('cracked');
+              tile.textContent = '🏺';
+              const pip = document.createElement('span');
+              pip.className = 'hp-pip';
+              pip.textContent = t.hp === 1 ? '금감' : '2';
+              tile.appendChild(pip);
+            }
+
+            cell.appendChild(tile);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function isSpecial(t) {
+      return t && (t.kind === 'rocket-h' || t.kind === 'rocket-v' || t.kind === 'tnt');
+    }
+
+    function isObstacle(t) {
+      return t && (t.kind === 'clam' || t.kind === 'vase');
+    }
+
+    function findMatches() {
+      const matched = new Set();
+      const spawns = [];
+
+      // 가로 탐색
+      const hRuns = [];
+      for (let r = 0; r < ROWS; r++) {
+        let c = 0;
+        while (c < COLS) {
+          const t = grid[r][c];
+          if (isValid(r, c) && t && t.kind === 'gem') {
+            let end = c;
+            while (end + 1 < COLS && isValid(r, end + 1) && grid[r][end + 1]?.kind === 'gem' && grid[r][end + 1].color === t.color) {
+              end++;
+            }
+            const len = end - c + 1;
+            if (len >= 3) {
+              const cells = [];
+              for (let k = c; k <= end; k++) {
+                cells.push([r, k]);
+                matched.add(`${r},${k}`);
+              }
+              hRuns.push({ len, cells, color: t.color });
+            }
+            c = end + 1;
+          } else {
+            c++;
+          }
+        }
+      }
+
+      // 세로 탐색
+      const vRuns = [];
+      for (let c = 0; c < COLS; c++) {
+        let r = 0;
+        while (r < ROWS) {
+          const t = grid[r][c];
+          if (isValid(r, c) && t && t.kind === 'gem') {
+            let end = r;
+            while (end + 1 < ROWS && isValid(end + 1, c) && grid[end + 1][c]?.kind === 'gem' && grid[end + 1][c].color === t.color) {
+              end++;
+            }
+            const len = end - r + 1;
+            if (len >= 3) {
+              const cells = [];
+              for (let k = r; k <= end; k++) {
+                cells.push([k, c]);
+                matched.add(`${k},${c}`);
+              }
+              vRuns.push({ len, cells, color: t.color });
+            }
+            r = end + 1;
+          } else {
+            r++;
+          }
+        }
+      }
+
+      // 4매치/5매치/교차 -> 로켓 또는 TNT 생성
+      hRuns.forEach(run => {
+        if (run.len >= 5) {
+          const mid = run.cells[Math.floor(run.len / 2)];
+          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'tnt' } });
+        } else if (run.len === 4) {
+          const mid = run.cells[1];
+          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'rocket-v' } });
+        }
+      });
+
+      vRuns.forEach(run => {
+        if (run.len >= 5) {
+          const mid = run.cells[Math.floor(run.len / 2)];
+          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'tnt' } });
+        } else if (run.len === 4) {
+          const mid = run.cells[1];
+          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'rocket-h' } });
+        }
+      });
+
+      // 가로/세로 교차(L/T자)면 TNT
+      hRuns.forEach(hr => {
+        vRuns.forEach(vr => {
+          if (hr.color !== vr.color) return;
+          for (const [r1, c1] of hr.cells) {
+            if (vr.cells.some(([r2, c2]) => r1 === r2 && c1 === c2)) {
+              spawns.push({ r: r1, c: c1, tile: { kind: 'tnt' } });
+              break;
+            }
+          }
+        });
+      });
+
+      return { matched, spawns };
+    }
+
+    function damageObstacleAt(r, c, toDestroy) {
+      if (!isValid(r, c)) return;
+      const t = grid[r][c];
+      if (!t || !isObstacle(t)) return;
+      t.hp -= 1;
+      if (t.hp <= 0) {
+        toDestroy.add(`${r},${c}`);
+        if (t.kind === 'clam') goals.clam = Math.max(0, goals.clam - 1);
+        if (t.kind === 'vase') goals.vase = Math.max(0, goals.vase - 1);
+      }
+    }
+
+    function collectExplosionCells(r, c, kind, visitedSpecials, blastSet) {
+      const key = `${r},${c}`;
+      if (visitedSpecials.has(key)) return;
+      visitedSpecials.add(key);
+      blastSet.add(key);
+
+      if (kind === 'rocket-h') {
+        for (let cc = 0; cc < COLS; cc++) {
+          if (isValid(r, cc)) blastSet.add(`${r},${cc}`);
+        }
+      } else if (kind === 'rocket-v') {
+        for (let rr = 0; rr < ROWS; rr++) {
+          if (isValid(rr, c)) blastSet.add(`${rr},${c}`);
+        }
+      } else if (kind === 'tnt') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
+          }
+        }
+      } else if (kind === 'mega-cross') {
+        for (let cc = 0; cc < COLS; cc++) if (isValid(r, cc)) blastSet.add(`${r},${cc}`);
+        for (let rr = 0; rr < ROWS; rr++) if (isValid(rr, c)) blastSet.add(`${rr},${c}`);
+      } else if (kind === 'mega-tnt') {
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
+          }
+        }
+      }
+    }
+
+    async function triggerSpecialBlast(initialList) {
+      const blastSet = new Set();
+      const visitedSpecials = new Set();
+      const queue = [...initialList];
+
+      while (queue.length > 0) {
+        const { r, c, kind } = queue.shift();
+        const prevSize = blastSet.size;
+        collectExplosionCells(r, c, kind, visitedSpecials, blastSet);
+        if (blastSet.size >= prevSize) {
+          for (const k of blastSet) {
+            const [rr, cc] = k.split(',').map(Number);
+            const t = grid[rr][cc];
+            if (isSpecial(t) && !visitedSpecials.has(k)) {
+              queue.push({ r: rr, c: cc, kind: t.kind });
+            }
+          }
+        }
+      }
+
+      playBoomSound();
+      const destroySet = new Set();
+      for (const k of blastSet) {
+        const [r, c] = k.split(',').map(Number);
+        const t = grid[r][c];
+        if (!t) continue;
+        if (isObstacle(t)) {
+          damageObstacleAt(r, c, destroySet);
+        } else {
+          destroySet.add(k);
+        }
+      }
+
+      renderBoard(destroySet);
+      await sleep(220);
+
+      for (const k of destroySet) {
+        const [r, c] = k.split(',').map(Number);
+        grid[r][c] = null;
+      }
+      updateHud();
+    }
+
+    function applyGravityAndRefill() {
+      for (let c = 0; c < COLS; c++) {
+        const validRows = [];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (isValid(r, c)) validRows.push(r);
+        }
+        const existing = [];
+        for (const r of validRows) {
+          if (grid[r][c]) existing.push(grid[r][c]);
+        }
+        validRows.forEach((r, idx) => {
+          grid[r][c] = idx < existing.length ? existing[idx] : randomGem();
+        });
+      }
+    }
+
+    function showCombo(n) {
+      if (n < 2) return;
+      const words = ['', '', 'GOOD!', 'GREAT!', 'AWESOME!', 'ROYAL COMBO!'];
+      comboBannerEl.textContent = `${words[Math.min(n, 5)]} x${n}`;
+      comboBannerEl.classList.add('show');
+      kingFaceEl.textContent = '🤩';
+      setTimeout(() => {
+        comboBannerEl.classList.remove('show');
+        updateHud();
+      }, 850);
+    }
+
+    async function resolveBoard(initialCombo = 0) {
+      let combo = initialCombo;
+      while (true) {
+        const { matched, spawns } = findMatches();
+        if (matched.size === 0) break;
+
+        combo += 1;
+        playMatchSound(combo);
+        showCombo(combo);
+
+        const toDestroy = new Set();
+        const chainSpecials = [];
+        const damagedObs = new Set();
+
+        for (const k of matched) {
+          const [r, c] = k.split(',').map(Number);
+          toDestroy.add(k);
+
+          // 인접 조개/도자기 1타격
+          [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dr, dc]) => {
+            const nr = r + dr, nc = c + dc;
+            const ok = `${nr},${nc}`;
+            if (isValid(nr, nc) && isObstacle(grid[nr][nc]) && !damagedObs.has(ok)) {
+              damagedObs.add(ok);
+              damageObstacleAt(nr, nc, toDestroy);
+            }
+          });
+        }
+
+        renderBoard(toDestroy);
+        await sleep(200);
+
+        for (const k of toDestroy) {
+          const [r, c] = k.split(',').map(Number);
+          if (isSpecial(grid[r][c])) {
+            chainSpecials.push({ r, c, kind: grid[r][c].kind });
+          }
+          grid[r][c] = null;
+        }
+
+        // 특수 블록 생성
+        spawns.forEach(sp => {
+          grid[sp.r][sp.c] = sp.tile;
+        });
+
+        if (chainSpecials.length > 0) {
+          await triggerSpecialBlast(chainSpecials);
+        }
+
+        applyGravityAndRefill();
+        updateHud();
+        renderBoard();
+        await sleep(210);
+      }
+
+      checkGameEnd();
+    }
+
+    function checkGameEnd() {
+      if (goals.clam <= 0 && goals.vase <= 0) {
+        document.getElementById('modalEmoji').textContent = '🏆';
+        document.getElementById('modalTitle').textContent = '왕의 승리! 클리어!';
+        document.getElementById('modalDesc').textContent = `남은 이동 ${moves}회를 남기고 모든 조개와 도자기를 깨뜨렸어!`;
+        resultModal.classList.add('show');
+        playTone(523, 0.14);
+        setTimeout(() => playTone(659, 0.14), 110);
+        setTimeout(() => playTone(784, 0.25), 220);
+      } else if (moves <= 0) {
+        document.getElementById('modalEmoji').textContent = '👑';
+        document.getElementById('modalTitle').textContent = '아쉽다! 이동 횟수 끝';
+        document.getElementById('modalDesc').textContent = `남은 목표 — 조개 ${goals.clam}개, 도자기 ${goals.vase}개. 다시 도전해 볼까?`;
+        resultModal.classList.add('show');
+      }
+    }
+
+    async function handleSwap(r1, c1, r2, c2) {
+      if (busy || !isValid(r1, c1) || !isValid(r2, c2)) return;
+      const t1 = grid[r1][c1];
+      const t2 = grid[r2][c2];
+      if (!t1 || !t2 || isObstacle(t1) || isObstacle(t2)) {
+        playTone(180, 0.06);
+        return;
+      }
+
+      busy = true;
+      selected = null;
+      grid[r1][c1] = t2;
+      grid[r2][c2] = t1;
+      renderBoard();
+      playTone(340, 0.06);
+      await sleep(140);
+
+      // 특수 + 특수 합체!
+      if (isSpecial(t1) && isSpecial(t2)) {
+        moves = Math.max(0, moves - 1);
+        updateHud();
+        const comboKind = (t1.kind === 'tnt' && t2.kind === 'tnt') ? 'mega-tnt' : 'mega-cross';
+        await triggerSpecialBlast([{ r: r2, c: c2, kind: comboKind }]);
+        applyGravityAndRefill();
+        renderBoard();
+        await sleep(200);
+        await resolveBoard(1);
+        busy = false;
+        return;
+      }
+
+      // 특수 블록 1개만 스왑해도 즉시 발동!
+      if (isSpecial(t1) || isSpecial(t2)) {
+        moves = Math.max(0, moves - 1);
+        updateHud();
+        const list = [];
+        if (isSpecial(t1)) list.push({ r: r2, c: c2, kind: t1.kind });
+        if (isSpecial(t2)) list.push({ r: r1, c: c1, kind: t2.kind });
+        await triggerSpecialBlast(list);
+        applyGravityAndRefill();
+        renderBoard();
+        await sleep(200);
+        await resolveBoard(1);
+        busy = false;
+        return;
+      }
+
+      const { matched } = findMatches();
+      if (matched.size === 0) {
+        // 원위치
+        grid[r1][c1] = t1;
+        grid[r2][c2] = t2;
+        playTone(190, 0.09);
+        renderBoard();
+        await sleep(130);
+        busy = false;
+        return;
+      }
+
+      moves = Math.max(0, moves - 1);
+      updateHud();
+      await resolveBoard(0);
+      busy = false;
+    }
+
+    async function handleCellAction(r, c) {
+      if (busy || !isValid(r, c) || !grid[r][c]) return;
+
+      if (hammerMode) {
+        if (hammers <= 0) return;
+        busy = true;
+        hammerMode = false;
+        hammers -= 1;
+        hammerBtn.classList.remove('active');
+
+        const t = grid[r][c];
+        const destroySet = new Set();
+        if (isSpecial(t)) {
+          await triggerSpecialBlast([{ r, c, kind: t.kind }]);
+        } else if (isObstacle(t)) {
+          damageObstacleAt(r, c, destroySet);
+          renderBoard(destroySet);
+          await sleep(200);
+          for (const k of destroySet) {
+            const [rr, cc] = k.split(',').map(Number);
+            grid[rr][cc] = null;
+          }
+        } else {
+          destroySet.add(`${r},${c}`);
+          renderBoard(destroySet);
+          await sleep(180);
+          grid[r][c] = null;
+        }
+        playBoomSound();
+        applyGravityAndRefill();
+        updateHud();
+        renderBoard();
+        await sleep(200);
+        await resolveBoard(0);
+        busy = false;
+        return;
+      }
+
+      // 특수 블록 더블탭/단독탭 발동 지원 (이미 선택된 특수 블록 한 번 더 누르면 발동)
+      if (selected && selected.r === r && selected.c === c) {
+        if (isSpecial(grid[r][c])) {
+          busy = true;
+          selected = null;
+          moves = Math.max(0, moves - 1);
+          updateHud();
+          await triggerSpecialBlast([{ r, c, kind: grid[r][c].kind }]);
+          applyGravityAndRefill();
+          renderBoard();
+          await sleep(200);
+          await resolveBoard(1);
+          busy = false;
+          return;
+        }
+        selected = null;
+        renderBoard();
+        return;
+      }
+
+      if (isObstacle(grid[r][c])) {
+        selected = null;
+        renderBoard();
+        return;
+      }
+
+      if (!selected) {
+        selected = { r, c };
+        playTone(460, 0.04);
+        renderBoard();
+        return;
+      }
+
+      const dr = Math.abs(selected.r - r);
+      const dc = Math.abs(selected.c - c);
+      if (dr + dc === 1) {
+        await handleSwap(selected.r, selected.c, r, c);
+      } else {
+        selected = { r, c };
+        playTone(460, 0.04);
+        renderBoard();
+      }
+    }
+
+    // 터치 스와이프 + 클릭 지원
+    boardEl.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.cell');
+      if (!cell || busy) return;
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      touchStart = { r, c, x: e.clientX, y: e.clientY, moved: false };
+    });
+
+    boardEl.addEventListener('pointermove', async (e) => {
+      if (!touchStart || touchStart.moved || busy || hammerMode) return;
+      const dx = e.clientX - touchStart.x;
+      const dy = e.clientY - touchStart.y;
+      if (Math.hypot(dx, dy) < 20) return;
+
+      touchStart.moved = true;
+      let nr = touchStart.r;
+      let nc = touchStart.c;
+      if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+      else nr += dy > 0 ? 1 : -1;
+
+      const sr = touchStart.r, sc = touchStart.c;
+      touchStart = null;
+      await handleSwap(sr, sc, nr, nc);
+    });
+
+    boardEl.addEventListener('pointerup', async (e) => {
+      if (!touchStart || touchStart.moved) {
+        touchStart = null;
+        return;
+      }
+      const { r, c } = touchStart;
+      touchStart = null;
+      await handleCellAction(r, c);
+    });
+
+    hammerBtn.addEventListener('click', () => {
+      if (busy || hammers <= 0) return;
+      hammerMode = !hammerMode;
+      hammerBtn.classList.toggle('active', hammerMode);
+      selected = null;
+      renderBoard();
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      if (busy) return;
+      const gems = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (isValid(r, c) && grid[r][c]?.kind === 'gem') gems.push(grid[r][c]);
+        }
+      }
+      for (let i = gems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [gems[i], gems[j]] = [gems[j], gems[i]];
+      }
+      let idx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (isValid(r, c) && grid[r][c]?.kind === 'gem') grid[r][c] = gems[idx++];
+        }
+      }
+      playTone(520, 0.1);
+      renderBoard();
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      soundOn = !soundOn;
+      document.getElementById('soundIcon').textContent = soundOn ? '🔊' : '🔇';
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', initGame);
+    document.getElementById('modalBtn').addEventListener('click', initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
