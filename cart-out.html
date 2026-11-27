@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>🛒 마트 카트 아웃 (Cart Out) - 프로토타입</title>
+<style>
+  :root {
+    --bg: #F3F4F6;
+    --board-frame: #374151;
+    --board-bg: #E5E7EB;
+    --grid-line: #D1D5DB;
+    --text: #111827;
+    --subtext: #4B5563;
+    --accent: #E11D48;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #E5E7EB;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .phone-shell {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 820px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    box-shadow: 0 20px 50px rgba(17, 24, 39, 0.22);
+    position: relative;
+  }
+  @media (min-width: 460px) {
+    .phone-shell {
+      height: 92vh;
+      border-radius: 32px;
+      border: 6px solid #FFFFFF;
+    }
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: -0.4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #1F2937;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--subtext);
+    margin-top: 2px;
+  }
+  .hud-pills { display: flex; gap: 6px; align-items: center; }
+  .pill {
+    background: #FFF;
+    border: 2px solid #D1D5DB;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 0 #D1D5DB;
+  }
+  .pill.urgent {
+    border-color: #EF4444;
+    color: #DC2626;
+    animation: pulse 0.6s infinite alternate;
+  }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+  .level-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .lvl-btn {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 10px;
+    border: 2px solid #D1D5DB;
+    background: #FFF;
+    color: var(--subtext);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .lvl-btn.active {
+    background: #005DAA;
+    border-color: #004480;
+    color: #FFF;
+    box-shadow: 0 3px 0 #003366;
+    transform: translateY(-1px);
+  }
+  .lvl-btn.cleared::after { content: " ✓"; }
+  .hint-banner {
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #374151;
+    background: #FEF3C7;
+    border: 1.5px solid #F59E0B;
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin: 8px 0 4px;
+  }
+  .hint-banner.fast-mode {
+    background: #FEE2E2;
+    border-color: #EF4444;
+    color: #B91C1C;
+  }
+  .board-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    min-height: 0;
+  }
+  canvas {
+    touch-action: none;
+    display: block;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .footer {
+    display: flex;
+    gap: 10px;
+    padding-top: 6px;
+  }
+  .action-btn {
+    flex: 1;
+    border: none;
+    border-radius: 14px;
+    padding: 11px 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.1s;
+  }
+  .action-btn:active { transform: translateY(2px); }
+  .btn-fast {
+    background: #FEE2E2;
+    color: #B91C1C;
+    border: 2px solid #FCA5A5;
+    box-shadow: 0 4px 0 #F87171;
+  }
+  .btn-fast.active {
+    background: #E11D48;
+    color: #FFF;
+    border-color: #BE123C;
+    box-shadow: 0 4px 0 #881337;
+  }
+  .btn-reset {
+    background: #FFF;
+    color: var(--text);
+    border: 2px solid #D1D5DB;
+    box-shadow: 0 4px 0 #9CA3AF;
+  }
+  .btn-sound {
+    flex: 0 0 48px;
+    background: #FFF;
+    color: var(--text);
+    border: 2px solid #D1D5DB;
+    box-shadow: 0 4px 0 #9CA3AF;
+    font-size: 16px;
+  }
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.6);
+    backdrop-filter: blur(3px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    border-radius: inherit;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-card {
+    background: #FFFFFF;
+    border: 3px solid #D1D5DB;
+    border-radius: 22px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 310px;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+    animation: popIn 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-emoji { font-size: 46px; line-height: 1.1; }
+  .modal-title { font-size: 20px; font-weight: 900; margin: 8px 0 6px; }
+  .modal-desc { font-size: 13.5px; color: var(--subtext); margin-bottom: 18px; line-height: 1.5; }
+  .modal-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 14px;
+    border: none;
+    background: #005DAA;
+    color: #FFF;
+    font-size: 15px;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #003F75;
+    cursor: pointer;
+  }
+  .modal-btn:active { transform: translateY(2px); }
+</style>
+</head>
+<body>
+<div class="phone-shell">
+  <div>
+    <div class="header">
+      <div class="brand">
+        <div class="brand-title">🛒 마트 카트 아웃</div>
+        <div class="brand-sub">같은 색 계산대로 대용량 카트를 빼내세요!</div>
+      </div>
+      <div class="hud-pills">
+        <div class="pill" id="movesPill">🛒 0수</div>
+        <div class="pill" id="timerPill">⏱️ 60s</div>
+      </div>
+    </div>
+    <div class="level-bar" id="levelBar"></div>
+    <div class="hint-banner" id="hintBanner">카트를 드래그해서 같은 색 계산대로 쏙!</div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <div id="jsNotice" style="position:absolute;inset:16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#FFF;border:2px dashed #9CA3AF;border-radius:18px;padding:20px;color:#374151;font-size:14px;line-height:1.6;">
+      <div style="font-size:36px;margin-bottom:8px;">🛒</div>
+      <b>웹 링크로 열어야 실행돼요!</b>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <div class="footer">
+    <button class="action-btn btn-fast" id="fastBtn">⚡ 패스트 계산 (<span id="fastCount">3</span>)</button>
+    <button class="action-btn btn-reset" id="resetBtn">🔄 다시하기</button>
+    <button class="action-btn btn-sound" id="soundBtn" title="효과음">🔊</button>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-card">
+      <div class="modal-emoji" id="modalEmoji">🧾</div>
+      <div class="modal-title" id="modalTitle">계산 완료!</div>
+      <div class="modal-desc" id="modalDesc">모든 카트가 계산대를 통과했어요.</div>
+      <button class="modal-btn" id="modalBtn">다음 매장으로 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CART_THEMES = {
+    yellow: { name: "베이커리", icon: "🥐", body: "#F59E0B", dark: "#B45309", light: "#FEF3C7", metal: "#9CA3AF" },
+    blue:   { name: "생수팩",   icon: "💧", body: "#0284C7", dark: "#0369A1", light: "#E0F2FE", metal: "#9CA3AF" },
+    pink:   { name: "정육/피자", icon: "🍕", body: "#E11D48", dark: "#9F1239", light: "#FFE4E6", metal: "#9CA3AF" },
+    green:  { name: "신선채소", icon: "🥗", body: "#16A34A", dark: "#15803D", light: "#DCFCE7", metal: "#9CA3AF" },
+    purple: { name: "대형팔레트", icon: "🧻", body: "#7C3AED", dark: "#5B21B6", light: "#EDE9FE", metal: "#9CA3AF" }
+  };
+
+  const LEVELS = [
+    {
+      name: "Lv.1", desc: "기본 카트 계산대 탈출 (4×4)", cols: 4, rows: 4, time: 45,
+      gates: [
+        { side: "right", start: 1, len: 1, color: "yellow" },
+        { side: "bottom", start: 2, len: 1, color: "blue" },
+        { side: "top", start: 1, len: 2, color: "pink" }
+      ],
+      blocks: [
+        { color: "yellow", x: 0, y: 1, cells: [[0,0],[1,0]] },
+        { color: "blue",   x: 2, y: 0, cells: [[0,0],[0,1]] },
+        { color: "pink",   x: 1, y: 2, cells: [[0,0],[1,0]] }
+      ]
+    },
+    {
+      name: "Lv.2", desc: "L자 대형 카트 등장! (5×5)", cols: 5, rows: 5, time: 60,
+      gates: [
+        { side: "top", start: 0, len: 2, color: "green" },
+        { side: "right", start: 3, len: 1, color: "yellow" },
+        { side: "bottom", start: 3, len: 1, color: "blue" },
+        { side: "left", start: 2, len: 1, color: "pink" }
+      ],
+      blocks: [
+        { color: "green",  x: 1, y: 1, cells: [[0,0],[0,1],[1,1]] },
+        { color: "yellow", x: 0, y: 3, cells: [[0,0],[1,0],[2,0]] },
+        { color: "blue",   x: 3, y: 0, cells: [[0,0],[0,1],[0,2]] },
+        { color: "pink",   x: 3, y: 3, cells: [[0,0],[1,0]] }
+      ]
+    },
+    {
+      name: "Lv.3", desc: "2×2 휴지 팔레트는 2칸 계산대로! (5×5)", cols: 5, rows: 5, time: 75,
+      gates: [
+        { side: "bottom", start: 1, len: 2, color: "purple" },
+        { side: "top", start: 2, len: 3, color: "yellow" },
+        { side: "left", start: 0, len: 2, color: "blue" },
+        { side: "right", start: 3, len: 1, color: "pink" }
+      ],
+      blocks: [
+        { color: "purple", x: 1, y: 0, cells: [[0,0],[1,0],[0,1],[1,1]] },
+        { color: "yellow", x: 0, y: 2, cells: [[0,0],[1,0],[2,0]] },
+        { color: "blue",   x: 3, y: 1, cells: [[0,0],[0,1]] },
+        { color: "pink",   x: 1, y: 3, cells: [[0,0],[1,0],[2,0]] },
+        { color: "blue",   x: 0, y: 4, cells: [[0,0],[1,0]] }
+      ]
+    },
+    {
+      name: "Lv.4", desc: "↔/↕ 일방통행 진열대 등장! (6×6)", cols: 6, rows: 6, time: 90,
+      gates: [
+        { side: "right", start: 1, len: 1, color: "yellow" },
+        { side: "right", start: 4, len: 1, color: "yellow" },
+        { side: "bottom", start: 2, len: 2, color: "blue" },
+        { side: "top", start: 1, len: 2, color: "green" },
+        { side: "left", start: 1, len: 3, color: "pink" }
+      ],
+      blocks: [
+        { color: "yellow", x: 0, y: 1, cells: [[0,0],[1,0],[2,0]], axis: "x" },
+        { color: "blue",   x: 3, y: 0, cells: [[0,0],[0,1],[0,2]], axis: "y" },
+        { color: "green",  x: 1, y: 2, cells: [[0,0],[0,1],[1,1]] },
+        { color: "pink",   x: 4, y: 1, cells: [[0,0],[0,1],[0,2]] },
+        { color: "yellow", x: 2, y: 4, cells: [[0,0],[1,0]] },
+        { color: "blue",   x: 0, y: 3, cells: [[0,0],[0,1]] }
+      ]
+    },
+    {
+      name: "Lv.5", desc: "주말 오픈런! 7대 카트 대탈출 (6×6)", cols: 6, rows: 6, time: 110,
+      gates: [
+        { side: "top", start: 1, len: 2, color: "purple" },
+        { side: "right", start: 1, len: 2, color: "green" },
+        { side: "bottom", start: 1, len: 3, color: "yellow" },
+        { side: "bottom", start: 0, len: 1, color: "pink" },
+        { side: "left", start: 2, len: 2, color: "pink" }
+      ],
+      blocks: [
+        { color: "purple", x: 2, y: 2, cells: [[0,0],[1,0],[0,1],[1,1]] },
+        { color: "yellow", x: 1, y: 0, cells: [[0,0],[1,0],[2,0]] },
+        { color: "pink",   x: 0, y: 1, cells: [[0,0],[0,1],[0,2]], axis: "y" },
+        { color: "green",  x: 4, y: 0, cells: [[0,0],[0,1],[1,1]] },
+        { color: "yellow", x: 1, y: 4, cells: [[0,0],[1,0],[2,0]] },
+        { color: "pink",   x: 4, y: 3, cells: [[0,0],[0,1]] },
+        { color: "green",  x: 0, y: 4, cells: [[0,0],[0,1]] }
+      ]
+    }
+  ];
+
+  // ===== Audio Synth (POS 바코드 스캔 비프음!) =====
+  let audioCtx = null;
+  let soundOn = true;
+  function playScanBeep(combo = 1) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const freq = 1180 * Math.pow(1.07, Math.min(combo - 1, 6));
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(freq * 1.25, now + 0.06);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.17);
+    } catch (e) {}
+  }
+  function playCartRoll() {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.07);
+    } catch (e) {}
+  }
+
+  const jsNotice = document.getElementById("jsNotice");
+  if (jsNotice) jsNotice.style.display = "none";
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const boardWrap = document.getElementById("boardWrap");
+  const levelBar = document.getElementById("levelBar");
+  const hintBanner = document.getElementById("hintBanner");
+  const movesPill = document.getElementById("movesPill");
+  const timerPill = document.getElementById("timerPill");
+  const fastBtn = document.getElementById("fastBtn");
+  const fastCountEl = document.getElementById("fastCount");
+  const resetBtn = document.getElementById("resetBtn");
+  const soundBtn = document.getElementById("soundBtn");
+  const modal = document.getElementById("modal");
+  const modalEmoji = document.getElementById("modalEmoji");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalDesc = document.getElementById("modalDesc");
+  const modalBtn = document.getElementById("modalBtn");
+
+  let curLevelIdx = 0;
+  let clearedSet = new Set();
+  let state = null;
+  let fastCount = 3;
+  let fastMode = false;
+  let particles = [];
+  let floatingTexts = [];
+  let timerId = null;
+  let comboCount = 0;
+  let lastExitTime = 0;
+  let metrics = { dpr: 1, size: 320, pad: 24, cell: 50, boardX: 24, boardY: 24, cols: 4, rows: 4 };
+
+  function resize() {
+    const rect = boardWrap.getBoundingClientRect();
+    const side = Math.min(rect.width, rect.height, 390);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = side + "px";
+    canvas.style.height = side + "px";
+    canvas.width = Math.round(side * dpr);
+    canvas.height = Math.round(side * dpr);
+    const pad = Math.round(side * 0.095);
+    const cols = state ? state.cols : 4;
+    const rows = state ? state.rows : 4;
+    const inner = side - pad * 2;
+    const cell = inner / Math.max(cols, rows);
+    const boardW = cell * cols;
+    const boardH = cell * rows;
+    metrics = {
+      dpr, size: side, pad, cell,
+      boardX: (side - boardW) / 2,
+      boardY: (side - boardH) / 2,
+      boardW, boardH, cols, rows
+    };
+  }
+
+  function loadLevel(idx) {
+    curLevelIdx = idx;
+    const lv = LEVELS[idx];
+    fastMode = false;
+    fastBtn.classList.remove("active");
+    comboCount = 0;
+    particles = [];
+    floatingTexts = [];
+    state = {
+      cols: lv.cols,
+      rows: lv.rows,
+      gates: lv.gates.map(g => ({ ...g })),
+      blocks: lv.blocks.map((b, i) => ({
+        id: i, color: b.color,
+        cells: b.cells.map(c => [...c]),
+        axis: b.axis || null,
+        gx: b.x, gy: b.y, fx: b.x, fy: b.y,
+        exiting: null, removed: false,
+        scaleX: 1, scaleY: 1
+      })),
+      moves: 0,
+      timeLeft: lv.time,
+      status: "playing"
+    };
+    hintBanner.textContent = `${lv.name} · ${lv.desc}`;
+    hintBanner.classList.remove("fast-mode");
+    modal.classList.remove("show");
+    updateHUD();
+    renderLevelBar();
+    resize();
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(() => {
+      if (!state || state.status !== "playing") return;
+      state.timeLeft--;
+      updateHUD();
+      if (state.timeLeft <= 0) {
+        state.status = "lost";
+        showModal("⏰", "매장 마감!", "아직 계산하지 못한 카트가 남아 있어요.\n다시 도전해 볼까요?", "다시 도전하기", () => loadLevel(curLevelIdx));
+      }
+    }, 1000);
+  }
+
+  function updateHUD() {
+    movesPill.textContent = `🛒 ${state.moves}수`;
+    timerPill.textContent = `⏱️ ${state.timeLeft}s`;
+    timerPill.classList.toggle("urgent", state.timeLeft <= 10 && state.status === "playing");
+    fastCountEl.textContent = fastCount;
+  }
+
+  function renderLevelBar() {
+    levelBar.innerHTML = "";
+    LEVELS.forEach((lv, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "lvl-btn" + (idx === curLevelIdx ? " active" : "") + (clearedSet.has(idx) ? " cleared" : "");
+      btn.textContent = lv.name;
+      btn.onclick = () => loadLevel(idx);
+      levelBar.appendChild(btn);
+    });
+  }
+
+  function showModal(emoji, title, desc, btnText, onClick) {
+    modalEmoji.textContent = emoji;
+    modalTitle.textContent = title;
+    modalDesc.innerHTML = desc.replace(/\n/g, "<br>");
+    modalBtn.textContent = btnText;
+    modalBtn.onclick = onClick;
+    modal.classList.add("show");
+  }
+
+  function buildGrid(excludeId) {
+    const g = Array.from({ length: state.rows }, () => Array(state.cols).fill(-1));
+    for (const b of state.blocks) {
+      if (b.removed || b.exiting || b.id === excludeId) continue;
+      for (const [dx, dy] of b.cells) {
+        const cx = b.gx + dx, cy = b.gy + dy;
+        if (cy >= 0 && cy < state.rows && cx >= 0 && cx < state.cols) g[cy][cx] = b.id;
+      }
+    }
+    return g;
+  }
+
+  function canPlace(b, gx, gy, grid) {
+    for (const [dx, dy] of b.cells) {
+      const cx = gx + dx, cy = gy + dy;
+      if (cx < 0 || cx >= state.cols || cy < 0 || cy >= state.rows) return false;
+      if (grid[cy][cx] !== -1) return false;
+    }
+    return true;
+  }
+
+  function findMatchingGate(b, gx, gy) {
+    const cells = b.cells.map(([dx, dy]) => [gx + dx, gy + dy]);
+    for (const g of state.gates) {
+      if (g.color !== b.color) continue;
+      if (g.side === "top" && b.axis !== "x") {
+        if (cells.some(([, cy]) => cy === 0)) {
+          const xs = cells.map(([cx]) => cx);
+          if (Math.min(...xs) >= g.start && Math.max(...xs) <= g.start + g.len - 1) return g;
+        }
+      }
+      if (g.side === "bottom" && b.axis !== "x") {
+        if (cells.some(([, cy]) => cy === state.rows - 1)) {
+          const xs = cells.map(([cx]) => cx);
+          if (Math.min(...xs) >= g.start && Math.max(...xs) <= g.start + g.len - 1) return g;
+        }
+      }
+      if (g.side === "left" && b.axis !== "y") {
+        if (cells.some(([cx]) => cx === 0)) {
+          const ys = cells.map(([, cy]) => cy);
+          if (Math.min(...ys) >= g.start && Math.max(...ys) <= g.start + g.len - 1) return g;
+        }
+      }
+      if (g.side === "right" && b.axis !== "y") {
+        if (cells.some(([cx]) => cx === state.cols - 1)) {
+          const ys = cells.map(([, cy]) => cy);
+          if (Math.min(...ys) >= g.start && Math.max(...ys) <= g.start + g.len - 1) return g;
+        }
+      }
+    }
+    return null;
+  }
+
+  function triggerExit(b, side) {
+    b.exiting = { side, progress: 0 };
+    const now = performance.now();
+    if (now - lastExitTime < 2800) comboCount++; else comboCount = 1;
+    lastExitTime = now;
+    playScanBeep(comboCount);
+
+    const cx = metrics.boardX + (b.fx + 0.8) * metrics.cell;
+    const cy = metrics.boardY + (b.fy + 0.8) * metrics.cell;
+    const pal = CART_THEMES[b.color];
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+      const spd = 1.5 + Math.random() * 3;
+      particles.push({
+        x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        r: 3 + Math.random() * 4, color: i % 2 === 0 ? pal.body : "#FBBF24", life: 1
+      });
+    }
+    floatingTexts.push({
+      x: cx, y: cy - 10,
+      text: comboCount >= 2 ? `삑! 할인 x${comboCount}` : "삑! 계산완료!",
+      life: 1
+    });
+  }
+
+  function checkWin() {
+    if (state.status !== "playing") return;
+    if (state.blocks.every(b => b.removed)) {
+      state.status = "won";
+      clearedSet.add(curLevelIdx);
+      renderLevelBar();
+      const isLast = curLevelIdx === LEVELS.length - 1;
+      setTimeout(() => {
+        showModal(
+          isLast ? "🏆" : "🧾",
+          isLast ? "전체 매장 정복!" : `${LEVELS[curLevelIdx].name} 계산 완료!`,
+          isLast
+            ? `모든 대용량 카트들이 계산대를 통과했어요!\n총 ${state.moves}수 · 남은 시간 ${state.timeLeft}초`
+            : `${state.moves}수 만에 카트들을 모두 빼냈어요!`,
+          isLast ? "처음부터 다시하기" : "다음 스테이지 →",
+          () => loadLevel(isLast ? 0 : curLevelIdx + 1)
+        );
+      }, 280);
+    }
+  }
+
+  let drag = null;
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+  function hitTestBlock(px, py) {
+    const gx = (px - metrics.boardX) / metrics.cell;
+    const gy = (py - metrics.boardY) / metrics.cell;
+    for (let i = state.blocks.length - 1; i >= 0; i--) {
+      const b = state.blocks[i];
+      if (b.removed || b.exiting) continue;
+      for (const [dx, dy] of b.cells) {
+        if (gx >= b.fx + dx && gx <= b.fx + dx + 1 && gy >= b.fy + dy && gy <= b.fy + dy + 1) return b;
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!state || state.status !== "playing") return;
+    const pos = getPointerPos(e);
+    const b = hitTestBlock(pos.x, pos.y);
+    if (!b) return;
+    if (fastMode) {
+      fastMode = false;
+      fastBtn.classList.remove("active");
+      fastCount--;
+      state.moves++;
+      updateHUD();
+      hintBanner.textContent = `${LEVELS[curLevelIdx].name} · ${LEVELS[curLevelIdx].desc}`;
+      hintBanner.classList.remove("fast-mode");
+      triggerExit(b, "top");
+      return;
+    }
+    canvas.setPointerCapture(e.pointerId);
+    playCartRoll();
+    drag = { block: b, startPtrX: pos.x, startPtrY: pos.y, startGx: b.gx, startGy: b.gy, grid: buildGrid(b.id), moved: false };
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drag || !state || state.status !== "playing") return;
+    const b = drag.block;
+    if (b.exiting || b.removed) { drag = null; return; }
+    const pos = getPointerPos(e);
+    let dxCells = (pos.x - drag.startPtrX) / metrics.cell;
+    let dyCells = (pos.y - drag.startPtrY) / metrics.cell;
+    if (b.axis === "x") dyCells = 0;
+    if (b.axis === "y") dxCells = 0;
+    const targetX = drag.startGx + dxCells;
+    const targetY = drag.startGy + dyCells;
+
+    let curX = b.gx, curY = b.gy, movedStep = false;
+    for (let iter = 0; iter < 8; iter++) {
+      let stepped = false;
+      const diffX = targetX - curX, diffY = targetY - curY;
+      if (Math.abs(diffX) >= 0.52 && b.axis !== "y") {
+        const sx = diffX > 0 ? 1 : -1;
+        if (canPlace(b, curX + sx, curY, drag.grid)) { curX += sx; stepped = true; movedStep = true; }
+      }
+      if (!stepped && Math.abs(diffY) >= 0.52 && b.axis !== "x") {
+        const sy = diffY > 0 ? 1 : -1;
+        if (canPlace(b, curX, curY + sy, drag.grid)) { curY += sy; stepped = true; movedStep = true; }
+      }
+      if (!stepped) break;
+    }
+    if (movedStep) { b.gx = curX; b.gy = curY; drag.moved = true; b.scaleX = 1.05; b.scaleY = 0.95; }
+
+    let offX = targetX - b.gx, offY = targetY - b.gy;
+    if (b.axis === "y") offX = 0;
+    if (b.axis === "x") offY = 0;
+
+    const gate = findMatchingGate(b, b.gx, b.gy);
+    if (gate) {
+      if ((gate.side === "left" && offX < -0.22) || (gate.side === "right" && offX > 0.22) ||
+          (gate.side === "top" && offY < -0.22) || (gate.side === "bottom" && offY > 0.22)) {
+        state.moves++; updateHUD(); triggerExit(b, gate.side); drag = null; return;
+      }
+    }
+    if (offX > 0 && !canPlace(b, b.gx + 1, b.gy, drag.grid)) offX = Math.min(offX, gate && gate.side === "right" ? 0.25 : 0.04);
+    if (offX < 0 && !canPlace(b, b.gx - 1, b.gy, drag.grid)) offX = Math.max(offX, gate && gate.side === "left" ? -0.25 : -0.04);
+    if (offY > 0 && !canPlace(b, b.gx, b.gy + 1, drag.grid)) offY = Math.min(offY, gate && gate.side === "bottom" ? 0.25 : 0.04);
+    if (offY < 0 && !canPlace(b, b.gx, b.gy - 1, drag.grid)) offY = Math.max(offY, gate && gate.side === "top" ? -0.25 : -0.04);
+
+    b.fx = b.gx + Math.max(-0.45, Math.min(0.45, offX));
+    b.fy = b.gy + Math.max(-0.45, Math.min(0.45, offY));
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    const b = drag.block;
+    if (drag.moved && !b.exiting) { state.moves++; updateHUD(); }
+    drag = null;
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  fastBtn.onclick = () => {
+    if (!state || state.status !== "playing" || fastCount <= 0) return;
+    fastMode = !fastMode;
+    fastBtn.classList.toggle("active", fastMode);
+    hintBanner.classList.toggle("fast-mode", fastMode);
+    hintBanner.textContent = fastMode
+      ? "⚡ 패스트 계산 모드! 바로 계산할 카트를 탭하세요!"
+      : `${LEVELS[curLevelIdx].name} · ${LEVELS[curLevelIdx].desc}`;
+  };
+  resetBtn.onclick = () => loadLevel(curLevelIdx);
+  soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; };
+  window.addEventListener("resize", resize);
+
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawCartBlock(b) {
+    const pal = CART_THEMES[b.color];
+    const cell = metrics.cell;
+    const bx = metrics.boardX + b.fx * cell;
+    const by = metrics.boardY + b.fy * cell;
+
+    let alpha = 1, exOffX = 0, exOffY = 0, sc = 1;
+    if (b.exiting) {
+      const p = b.exiting.progress;
+      const dist = cell * 1.15 * p;
+      if (b.exiting.side === "top") exOffY = -dist;
+      if (b.exiting.side === "bottom") exOffY = dist;
+      if (b.exiting.side === "left") exOffX = -dist;
+      if (b.exiting.side === "right") exOffX = dist;
+      sc = 1 - p * 0.5;
+      alpha = 1 - p;
+    }
+
+    const xs = b.cells.map(([dx]) => dx);
+    const ys = b.cells.map(([, dy]) => dy);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const centerX = bx + ((minX + maxX + 1) * cell) / 2 + exOffX;
+    const centerY = by + ((minY + maxY + 1) * cell) / 2 + exOffY;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.translate(centerX, centerY);
+    ctx.scale(b.scaleX * sc, b.scaleY * sc);
+    ctx.translate(-centerX, -centerY);
+
+    const inset = 3;
+    const rad = Math.max(8, cell * 0.18);
+
+    // 1) Silver Cart Wheels & Shadow Frame
+    ctx.fillStyle = "#4B5563";
+    for (const [dx, dy] of b.cells) {
+      roundRectPath(bx + dx * cell + inset + exOffX, by + dy * cell + inset + 4 + exOffY, cell - inset * 2, cell - inset * 2, rad);
+      ctx.fill();
+    }
+
+    // 2) Metal Cart Basket Rim
+    ctx.fillStyle = "#CBD5E1";
+    const cellSet = new Set(b.cells.map(([dx, dy]) => dx + "," + dy));
+    for (const [dx, dy] of b.cells) {
+      const cx = bx + dx * cell + inset + exOffX;
+      const cy = by + dy * cell + inset + exOffY;
+      const cw = cell - inset * 2;
+      roundRectPath(cx, cy, cw, cw, rad);
+      ctx.fill();
+      if (cellSet.has((dx + 1) + "," + dy)) ctx.fillRect(cx + cw - rad, cy, rad * 2 + inset * 2, cw);
+      if (cellSet.has(dx + "," + (dy + 1))) ctx.fillRect(cx, cy + cw - rad, cw, rad * 2 + inset * 2);
+    }
+
+    // 3) Inner Colored Bulk Cargo Box (대용량 상품 박스)
+    const padIn = 4;
+    ctx.fillStyle = pal.body;
+    for (const [dx, dy] of b.cells) {
+      const cx = bx + dx * cell + inset + padIn + exOffX;
+      const cy = by + dy * cell + inset + padIn + exOffY;
+      const cw = cell - (inset + padIn) * 2;
+      roundRectPath(cx, cy, cw, cw, Math.max(5, rad - 3));
+      ctx.fill();
+      if (cellSet.has((dx + 1) + "," + dy)) ctx.fillRect(cx + cw - 5, cy, (inset + padIn) * 2 + 10, cw);
+      if (cellSet.has(dx + "," + (dy + 1))) ctx.fillRect(cx, cy + cw - 5, cw, (inset + padIn) * 2 + 10);
+    }
+
+    // 4) Red/Dark Handle Bar on top/side edge (카트 손잡이)
+    ctx.fillStyle = "#1F2937";
+    const first = b.cells[0];
+    roundRectPath(
+      bx + first[0] * cell + cell * 0.2 + exOffX,
+      by + first[1] * cell + 2 + exOffY,
+      cell * 0.6, 5, 2.5
+    );
+    ctx.fill();
+
+    // 5) Product Icon (대용량 상품 아이콘)
+    const iconCell = b.cells.length === 4 ? [0.5, 0.5] : first;
+    const ix = bx + (iconCell[0] + 0.5) * cell + exOffX;
+    const iy = by + (iconCell[1] + 0.5) * cell + exOffY;
+    ctx.font = `${Math.round(cell * 0.44)}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(pal.icon, ix, iy + 2);
+
+    // 6) Axis constraint arrow
+    if (b.axis) {
+      ctx.fillStyle = "#FFFFFF";
+      const badgeX = bx + (maxX + 0.5) * cell + exOffX;
+      const badgeY = by + (maxY + 0.5) * cell + exOffY;
+      ctx.font = `900 ${Math.round(cell * 0.28)}px sans-serif`;
+      ctx.fillText(b.axis === "x" ? "↔" : "↕", badgeX, badgeY);
+    }
+    ctx.restore();
+  }
+
+  function drawGate(g) {
+    const pal = CART_THEMES[g.color];
+    const { boardX, boardY, boardW, boardH, cell } = metrics;
+    const thick = 16;
+    ctx.save();
+    // Checkout conveyor belt base
+    ctx.fillStyle = pal.body;
+    ctx.strokeStyle = pal.dark;
+    ctx.lineWidth = 2.5;
+    let rx, ry, rw, rh, iconX, iconY;
+    if (g.side === "top") {
+      rx = boardX + g.start * cell + 4; ry = boardY - thick - 2;
+      rw = g.len * cell - 8; rh = thick; iconX = rx + rw / 2; iconY = ry + rh / 2;
+    } else if (g.side === "bottom") {
+      rx = boardX + g.start * cell + 4; ry = boardY + boardH + 2;
+      rw = g.len * cell - 8; rh = thick; iconX = rx + rw / 2; iconY = ry + rh / 2;
+    } else if (g.side === "left") {
+      rx = boardX - thick - 2; ry = boardY + g.start * cell + 4;
+      rw = thick; rh = g.len * cell - 8; iconX = rx + rw / 2; iconY = ry + rh / 2;
+    } else {
+      rx = boardX + boardW + 2; ry = boardY + g.start * cell + 4;
+      rw = thick; rh = g.len * cell - 8; iconX = rx + rw / 2; iconY = ry + rh / 2;
+    }
+    roundRectPath(rx, ry, rw, rh, 6);
+    ctx.fill(); ctx.stroke();
+
+    // POS Green/White Scan Light
+    ctx.fillStyle = "#FEF08A";
+    ctx.beginPath();
+    ctx.arc(iconX, iconY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!state) return;
+    const { dpr, size, boardX, boardY, boardW, boardH, cell, cols, rows } = metrics;
+
+    for (const b of state.blocks) {
+      if (b.exiting) {
+        b.exiting.progress += 0.085;
+        if (b.exiting.progress >= 1) { b.removed = true; b.exiting = null; checkWin(); }
+      } else if (!drag || drag.block.id !== b.id) {
+        b.fx += (b.gx - b.fx) * 0.35;
+        b.fy += (b.gy - b.fy) * 0.35;
+      }
+      b.scaleX += (1 - b.scaleX) * 0.25;
+      b.scaleY += (1 - b.scaleY) * 0.25;
+    }
+    particles = particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= 0.03; return p.life > 0; });
+    floatingTexts = floatingTexts.filter(t => { t.y -= 0.8; t.life -= 0.025; return t.life > 0; });
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, size, size);
+
+    // Warehouse concrete frame
+    ctx.fillStyle = "#4B5563";
+    roundRectPath(boardX - 10, boardY - 10, boardW + 20, boardH + 20, 16);
+    ctx.fill();
+
+    // Warehouse floor
+    ctx.fillStyle = "#E5E7EB";
+    roundRectPath(boardX, boardY, boardW, boardH, 8);
+    ctx.fill();
+
+    // Floor tiles
+    ctx.strokeStyle = "#D1D5DB";
+    ctx.lineWidth = 1.5;
+    for (let c = 1; c < cols; c++) {
+      ctx.beginPath(); ctx.moveTo(boardX + c * cell, boardY); ctx.lineTo(boardX + c * cell, boardY + boardH); ctx.stroke();
+    }
+    for (let r = 1; r < rows; r++) {
+      ctx.beginPath(); ctx.moveTo(boardX, boardY + r * cell); ctx.lineTo(boardX + boardW, boardY + r * cell); ctx.stroke();
+    }
+
+    for (const g of state.gates) drawGate(g);
+    for (const b of state.blocks) { if (!b.removed) drawCartBlock(b); }
+
+    for (const p of particles) {
+      ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const t of floatingTexts) {
+      ctx.globalAlpha = t.life; ctx.font = "900 15px sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#005DAA"; ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
