@@ -389,17 +389,111 @@
       line-height: 1.3;
     }
 
-    /* 폭발 이펙트 라인 */
-    .fx-beam {
-      position: absolute;
-      background: linear-gradient(90deg, rgba(255,255,255,0), #ffe76b, #fff, #ffe76b, rgba(255,255,255,0));
-      z-index: 15;
-      pointer-events: none;
-      animation: beamFade 0.35s ease-out forwards;
+    /* 폭발 이펙트 라인 & TNT/로켓 애니메이션 */
+    .board-wrap.shake {
+      animation: boardShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97);
     }
-    @keyframes beamFade {
-      0% { opacity: 1; transform: scale(0.9); }
-      100% { opacity: 0; transform: scale(1.08); }
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -4px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(3px, 3px); }
+    }
+
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: visible;
+    }
+
+    .fx-beam-h {
+      position: absolute;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0), #ff9d2e 15%, #fff 50%, #ff9d2e 85%, rgba(255,255,255,0));
+      box-shadow: 0 0 18px #ffd84d;
+      transform: translateY(-50%) scaleX(0.15);
+      animation: beamH 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes beamH {
+      0% { opacity: 1; transform: translateY(-50%) scaleX(0.15); }
+      60% { opacity: 1; transform: translateY(-50%) scaleX(1.05); }
+      100% { opacity: 0; transform: translateY(-50%) scaleX(1.12); }
+    }
+
+    .fx-beam-v {
+      position: absolute;
+      width: 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0), #ff9d2e 15%, #fff 50%, #ff9d2e 85%, rgba(255,255,255,0));
+      box-shadow: 0 0 18px #ffd84d;
+      transform: translateX(-50%) scaleY(0.15);
+      animation: beamV 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes beamV {
+      0% { opacity: 1; transform: translateX(-50%) scaleY(0.15); }
+      60% { opacity: 1; transform: translateX(-50%) scaleY(1.05); }
+      100% { opacity: 0; transform: translateX(-50%) scaleY(1.12); }
+    }
+
+    .fx-boom-ring {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 6px solid #ffd84d;
+      box-shadow: 0 0 24px #ff5917, inset 0 0 16px #ff922e;
+      transform: translate(-50%, -50%) scale(0.3);
+      animation: boomRing 0.42s cubic-bezier(0.12, 0.8, 0.25, 1) forwards;
+    }
+    @keyframes boomRing {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+      70% { opacity: 0.9; transform: translate(-50%, -50%) scale(2.8); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(3.5); }
+    }
+
+    .fx-fireball {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ffe055 35%, #ff621f 70%, rgba(255, 60, 0, 0) 100%);
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: firePop 0.38s ease-out forwards;
+    }
+    @keyframes firePop {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+      45% { opacity: 1; transform: translate(-50%, -50%) scale(1.9); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); }
+    }
+
+    .fx-spark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffe055;
+      box-shadow: 0 0 8px #ff5e1a;
+      transform: translate(-50%, -50%);
+      animation: sparkFly 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.2); }
+    }
+
+    .fx-cell-flash {
+      position: absolute;
+      border-radius: 10px;
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,155,40,0.7) 70%, transparent 100%);
+      animation: cellFlash 0.32s ease-out forwards;
+    }
+    @keyframes cellFlash {
+      0% { opacity: 0.95; transform: scale(0.75); }
+      100% { opacity: 0; transform: scale(1.15); }
     }
 
     /* 하단 부스터 바 */
@@ -967,6 +1061,129 @@
       }
     }
 
+    function getFxLayer() {
+      let layer = boardEl.querySelector('.fx-layer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'fx-layer';
+        boardEl.appendChild(layer);
+      }
+      return layer;
+    }
+
+    async function animateSwap(r1, c1, r2, c2, duration = 160) {
+      const cell1 = boardEl.querySelector(`.cell[data-r="${r1}"][data-c="${c1}"]`);
+      const cell2 = boardEl.querySelector(`.cell[data-r="${r2}"][data-c="${c2}"]`);
+      const tile1 = cell1?.querySelector('.tile');
+      const tile2 = cell2?.querySelector('.tile');
+      if (!tile1 || !tile2) {
+        await sleep(duration);
+        return;
+      }
+
+      const rect1 = cell1.getBoundingClientRect();
+      const rect2 = cell2.getBoundingClientRect();
+      const dx = rect2.left - rect1.left;
+      const dy = rect2.top - rect1.top;
+
+      tile1.style.zIndex = '10';
+      tile2.style.zIndex = '9';
+      tile1.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+      tile2.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+      tile1.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+      tile2.style.transform = `translate(${-dx}px, ${-dy}px)`;
+
+      await sleep(duration + 15);
+    }
+
+    function spawnExplosionFX(initialList, blastSet) {
+      const layer = getFxLayer();
+      const boardRect = boardEl.getBoundingClientRect();
+
+      let hasTnt = false;
+      initialList.forEach(({ r, c, kind }) => {
+        const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+        if (!cell) return;
+        const cr = cell.getBoundingClientRect();
+        const cx = cr.left - boardRect.left + cr.width / 2;
+        const cy = cr.top - boardRect.top + cr.height / 2;
+
+        if (kind === 'tnt' || kind === 'mega-tnt') {
+          hasTnt = true;
+          const ring = document.createElement('div');
+          ring.className = 'fx-boom-ring';
+          ring.style.left = `${cx}px`;
+          ring.style.top = `${cy}px`;
+          if (kind === 'mega-tnt') {
+            ring.style.width = '76px';
+            ring.style.height = '76px';
+          }
+          layer.appendChild(ring);
+
+          const fire = document.createElement('div');
+          fire.className = 'fx-fireball';
+          fire.style.left = `${cx}px`;
+          fire.style.top = `${cy}px`;
+          if (kind === 'mega-tnt') {
+            fire.style.width = '112px';
+            fire.style.height = '112px';
+          }
+          layer.appendChild(fire);
+
+          const count = kind === 'mega-tnt' ? 18 : 12;
+          for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + (Math.random() * 0.25);
+            const dist = (kind === 'mega-tnt' ? 110 : 75) + Math.random() * 30;
+            const sp = document.createElement('div');
+            sp.className = 'fx-spark';
+            sp.style.left = `${cx}px`;
+            sp.style.top = `${cy}px`;
+            sp.style.setProperty('--tx', `${Math.cos(ang) * dist}px`);
+            sp.style.setProperty('--ty', `${Math.sin(ang) * dist}px`);
+            layer.appendChild(sp);
+          }
+        }
+
+        if (kind === 'rocket-h' || kind === 'mega-cross') {
+          const beam = document.createElement('div');
+          beam.className = 'fx-beam-h';
+          beam.style.left = '4px';
+          beam.style.right = '4px';
+          beam.style.top = `${cy}px`;
+          layer.appendChild(beam);
+        }
+
+        if (kind === 'rocket-v' || kind === 'mega-cross') {
+          const beam = document.createElement('div');
+          beam.className = 'fx-beam-v';
+          beam.style.top = '4px';
+          beam.style.bottom = '4px';
+          beam.style.left = `${cx}px`;
+          layer.appendChild(beam);
+        }
+      });
+
+      blastSet.forEach(k => {
+        const [r, c] = k.split(',').map(Number);
+        const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+        if (!cell) return;
+        const cr = cell.getBoundingClientRect();
+        const fl = document.createElement('div');
+        fl.className = 'fx-cell-flash';
+        fl.style.left = `${cr.left - boardRect.left}px`;
+        fl.style.top = `${cr.top - boardRect.top}px`;
+        fl.style.width = `${cr.width}px`;
+        fl.style.height = `${cr.height}px`;
+        layer.appendChild(fl);
+      });
+
+      if (hasTnt) {
+        boardEl.classList.remove('shake');
+        void boardEl.offsetWidth;
+        boardEl.classList.add('shake');
+      }
+    }
+
     async function triggerSpecialBlast(initialList) {
       const blastSet = new Set();
       const visitedSpecials = new Set();
@@ -1001,7 +1218,8 @@
       }
 
       renderBoard(destroySet);
-      await sleep(220);
+      spawnExplosionFX(initialList, blastSet);
+      await sleep(340);
 
       for (const k of destroySet) {
         const [r, c] = k.split(',').map(Number);
@@ -1124,11 +1342,12 @@
 
       busy = true;
       selected = null;
+      playTone(340, 0.06);
+      await animateSwap(r1, c1, r2, c2, 160);
+
       grid[r1][c1] = t2;
       grid[r2][c2] = t1;
       renderBoard();
-      playTone(340, 0.06);
-      await sleep(140);
 
       // 특수 + 특수 합체!
       if (isSpecial(t1) && isSpecial(t2)) {
@@ -1162,12 +1381,12 @@
 
       const { matched } = findMatches();
       if (matched.size === 0) {
-        // 원위치
+        // 매치 없으면 다시 미끄러져 원위치!
+        playTone(190, 0.09);
+        await animateSwap(r1, c1, r2, c2, 150);
         grid[r1][c1] = t1;
         grid[r2][c2] = t2;
-        playTone(190, 0.09);
         renderBoard();
-        await sleep(130);
         busy = false;
         return;
       }
