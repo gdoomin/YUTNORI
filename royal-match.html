@@ -3,36 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>로열 매치 프로토타입 | Royal Match Core</title>
+  <title>로열 매치 60fps 엔진 | Royal Match Core</title>
   <style>
-    :root {
-      --bg-sky: linear-gradient(180deg, #1b6dc8 0%, #3799e8 38%, #63c7b2 72%, #3f8a36 100%);
-      --hud-bg: linear-gradient(180deg, #1a54a6 0%, #103a7a 100%);
-      --panel-cream: linear-gradient(180deg, #fff8e6 0%, #f3e4bf 100%);
-      --gold: #f5b935;
-      --gold-dark: #c98512;
-      --board-frame: #d89b2b;
-      --cell-a: #2c4a70;
-      --cell-b: #243e5f;
-    }
-
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100dvh;
       overflow: hidden;
+      background: #0e3269;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      background: #103a7a;
       color: #fff;
     }
-
     .app {
       width: 100%;
       max-width: 460px;
@@ -40,67 +27,34 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      background: var(--bg-sky);
+      background: linear-gradient(180deg, #1b6dc8 0%, #3799e8 36%, #56bfd4 60%, #448f34 100%);
       position: relative;
       overflow: hidden;
-      box-shadow: 0 0 40px rgba(0,0,0,0.45);
     }
-
-    /* 상단 배경 풍경 (성/호수/잔디 느낌) */
-    .scenery {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .scenery-lake {
-      position: absolute;
-      top: 90px;
-      left: -10%;
-      right: -10%;
-      height: 220px;
-      background: linear-gradient(180deg, #27a7d8 0%, #48c9e8 100%);
-      border-top: 6px solid #4ca64c;
-      opacity: 0.72;
-    }
-    .scenery-lawn {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 46%;
-      background: radial-gradient(circle at 50% 0%, #63aa38 0%, #3d7b24 85%);
-      border-top: 4px solid #c9b58c;
-    }
-
-    /* 상단 HUD */
     .hud {
-      position: relative;
-      z-index: 5;
-      background: var(--hud-bg);
-      border-bottom: 4px solid var(--gold);
+      background: linear-gradient(180deg, #1a54a6 0%, #103a7a 100%);
+      border-bottom: 4px solid #f5b935;
       padding: calc(env(safe-area-inset-top, 6px) + 8px) 12px 10px;
       display: grid;
-      grid-template-columns: 1fr 82px 1fr;
+      grid-template-columns: 1fr 80px 1fr;
       gap: 10px;
       align-items: center;
-      box-shadow: 0 5px 16px rgba(0,0,0,0.35);
+      z-index: 5;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
     }
-
     .hud-box {
-      background: var(--panel-cream);
-      border: 3px solid var(--gold);
+      background: linear-gradient(180deg, #fff8e6 0%, #f3e4bf 100%);
+      border: 3px solid #f5b935;
       border-radius: 14px;
       padding: 6px 8px;
       color: #3a2610;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12), 0 3px 0 #0a2552;
-      min-height: 76px;
+      min-height: 72px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 3px 0 #0a2552;
     }
-
     .hud-label {
       background: linear-gradient(180deg, #2977d5 0%, #174c94 100%);
       color: #fff;
@@ -108,65 +62,31 @@
       font-weight: 800;
       padding: 2px 10px;
       border-radius: 999px;
-      border: 1.5px solid var(--gold);
+      border: 1.5px solid #f5b935;
       margin-top: -16px;
       margin-bottom: 5px;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
     }
-
     .goals-row {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       align-items: center;
-      justify-content: center;
-    }
-
-    .goal-item {
-      display: flex;
-      align-items: center;
-      gap: 3px;
       font-weight: 900;
-      font-size: 16px;
-      position: relative;
+      font-size: 17px;
     }
-
-    .goal-icon {
-      font-size: 23px;
-      line-height: 1;
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25));
-    }
-
-    .goal-count {
-      color: #2c1a05;
-      min-width: 18px;
-      text-align: center;
-    }
-
-    .goal-done {
-      color: #1a9e3a;
-      font-size: 18px;
-    }
-
     .king-frame {
-      width: 82px;
-      height: 82px;
-      border-radius: 20px;
+      width: 80px;
+      height: 78px;
+      border-radius: 18px;
       background: radial-gradient(circle at 50% 30%, #ffe69a 0%, #e09924 100%);
-      border: 4px solid var(--gold);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 2px 6px rgba(255,255,255,0.6);
+      border: 4px solid #f5b935;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       position: relative;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
     }
-
-    .king-face {
-      font-size: 42px;
-      line-height: 1;
-      transition: transform 0.2s ease;
-    }
-
+    .king-face { font-size: 40px; line-height: 1; }
     .king-badge {
       position: absolute;
       bottom: -8px;
@@ -176,347 +96,46 @@
       font-weight: 800;
       padding: 1px 8px;
       border-radius: 999px;
-      border: 1.5px solid var(--gold);
+      border: 1.5px solid #f5b935;
     }
-
     .moves-num {
       font-size: 32px;
       font-weight: 900;
       line-height: 1;
       color: #2b1d0b;
-      text-shadow: 0 1px 0 #fff;
     }
+    .moves-num.low { color: #d92626; }
 
-    .moves-num.low {
-      color: #d92626;
-      animation: pulse 0.8s infinite alternate;
-    }
-
-    @keyframes pulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.1); }
-    }
-
-    /* 보드 영역 */
-    .board-stage {
+    .stage {
       flex: 1;
-      position: relative;
-      z-index: 4;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 8px 10px;
-      min-height: 0;
-    }
-
-    .combo-banner {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%) scale(0.8);
-      background: linear-gradient(180deg, #ffdf6b 0%, #f5941d 100%);
-      color: #4a1e00;
-      font-weight: 900;
-      font-size: 18px;
-      padding: 4px 16px;
-      border-radius: 999px;
-      border: 2.5px solid #fff;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-      z-index: 20;
-    }
-
-    .combo-banner.show {
-      opacity: 1;
-      transform: translateX(-50%) scale(1.06);
-    }
-
-    .board-wrap {
-      width: min(94vw, 392px);
-      aspect-ratio: 8 / 9;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(9, 1fr);
-      gap: 2px;
       padding: 6px;
-      border-radius: 16px;
+      min-height: 0;
       position: relative;
     }
-
-    .cell {
-      position: relative;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.12s ease;
+    canvas {
+      display: block;
+      touch-action: none;
+      max-width: 100%;
+      max-height: 100%;
     }
-
-    .cell.valid {
-      background: rgba(25, 48, 82, 0.86);
-      border: 1.5px solid rgba(255, 212, 102, 0.35);
-      box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
-    }
-
-    .cell.valid.alt {
-      background: rgba(34, 63, 104, 0.86);
-    }
-
-    .cell.void {
-      background: transparent;
-      pointer-events: none;
-    }
-
-    .cell.selected {
-      outline: 3px solid #ffe45e;
-      outline-offset: -2px;
-      background: rgba(255, 228, 94, 0.25);
-      z-index: 3;
-    }
-
-    .cell.hammer-target {
-      cursor: crosshair;
-      animation: wiggle 0.45s infinite alternate;
-    }
-
-    @keyframes wiggle {
-      from { transform: scale(0.95); }
-      to { transform: scale(1.03); }
-    }
-
-    /* 타일 디자인 */
-    .tile {
-      width: 88%;
-      height: 88%;
-      border-radius: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      font-size: clamp(20px, 5.4vw, 27px);
-      box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.45);
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
-      cursor: pointer;
-    }
-
-    .tile.pop {
-      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes popIn {
-      0% { transform: translateY(var(--drop-y, -120%)) scale(0.92); opacity: 0.7; }
-      75% { transform: translateY(4%) scale(1.02); opacity: 1; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
-    }
-
-    .tile.clearing {
-      transform: scale(1.3);
-      opacity: 0;
-      transition: transform 0.28s ease-out, opacity 0.28s ease-out;
-    }
-
-    /* 4종 기본 젬 */
-    .gem-crown {
-      background: linear-gradient(160deg, #ffe55c 0%, #f09d12 100%);
-      border: 2px solid #fff3a1;
-    }
-    .gem-shield {
-      background: linear-gradient(160deg, #4db5ff 0%, #155ed1 100%);
-      border: 2px solid #9ad7ff;
-    }
-    .gem-ruby {
-      background: linear-gradient(160deg, #ff5f6d 0%, #c8142b 100%);
-      border: 2px solid #ffadb5;
-    }
-    .gem-leaf {
-      background: linear-gradient(160deg, #56e375 0%, #1b8c38 100%);
-      border: 2px solid #a8f7b8;
-    }
-
-    /* 특수 블록: 로켓 / TNT */
-    .tile.special-rocket-h, .tile.special-rocket-v {
-      background: linear-gradient(160deg, #ff8533 0%, #1e62d0 100%);
-      border: 2.5px solid #ffe46b;
-      box-shadow: 0 0 10px rgba(255, 215, 70, 0.65), 0 3px 0 rgba(0,0,0,0.4);
-    }
-    .tile.special-tnt {
-      background: radial-gradient(circle at 35% 30%, #ff6b4a 0%, #991a0d 100%);
-      border: 2.5px solid #ffd859;
-      box-shadow: 0 0 12px rgba(255, 90, 40, 0.75), 0 3px 0 rgba(0,0,0,0.45);
-    }
-    .tnt-tag {
-      position: absolute;
-      bottom: 1px;
-      font-size: 8px;
-      font-weight: 900;
-      background: #ffd859;
-      color: #6b1100;
-      padding: 0 4px;
-      border-radius: 4px;
-      line-height: 1.2;
-    }
-
-    /* 목표 장애물: 조개 & 도자기 */
-    .tile.obs-clam {
-      background: linear-gradient(160deg, #ffb7d5 0%, #e46c9e 100%);
-      border: 2px solid #ffe1ee;
-    }
-    .tile.obs-clam.open {
-      background: linear-gradient(160deg, #ffe0ee 0%, #f08cb6 100%);
-      border: 2.5px solid #7cf2ff;
-      box-shadow: 0 0 10px rgba(124, 242, 255, 0.7), 0 3px 0 rgba(0,0,0,0.35);
-    }
-    .tile.obs-vase {
-      background: linear-gradient(160deg, #b58cff 0%, #5c2da6 100%);
-      border: 2px solid #e1d0ff;
-    }
-    .tile.obs-vase.cracked {
-      background: linear-gradient(160deg, #986ce6 0%, #441d80 100%);
-      border: 2px dashed #ffd166;
-    }
-
-    .hp-pip {
-      position: absolute;
-      top: 2px;
-      right: 3px;
-      font-size: 9px;
-      font-weight: 900;
-      background: rgba(0,0,0,0.62);
-      color: #fff;
-      border-radius: 999px;
-      padding: 0 4px;
-      line-height: 1.3;
-    }
-
-    /* 폭발 이펙트 라인 & TNT/로켓 애니메이션 */
-    .board-wrap.shake {
-      animation: boardShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-    }
-    @keyframes boardShake {
-      0%, 100% { transform: translate(0, 0); }
-      20% { transform: translate(-5px, 3px); }
-      40% { transform: translate(5px, -4px); }
-      60% { transform: translate(-4px, -2px); }
-      80% { transform: translate(3px, 3px); }
-    }
-
-    .fx-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 25;
-      overflow: visible;
-    }
-
-    .fx-beam-h {
-      position: absolute;
-      height: 22px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(255,255,255,0), #ff9d2e 15%, #fff 50%, #ff9d2e 85%, rgba(255,255,255,0));
-      box-shadow: 0 0 18px #ffd84d;
-      transform: translateY(-50%) scaleX(0.15);
-      animation: beamH 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes beamH {
-      0% { opacity: 1; transform: translateY(-50%) scaleX(0.15); }
-      60% { opacity: 1; transform: translateY(-50%) scaleX(1.05); }
-      100% { opacity: 0; transform: translateY(-50%) scaleX(1.12); }
-    }
-
-    .fx-beam-v {
-      position: absolute;
-      width: 22px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255,255,255,0), #ff9d2e 15%, #fff 50%, #ff9d2e 85%, rgba(255,255,255,0));
-      box-shadow: 0 0 18px #ffd84d;
-      transform: translateX(-50%) scaleY(0.15);
-      animation: beamV 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes beamV {
-      0% { opacity: 1; transform: translateX(-50%) scaleY(0.15); }
-      60% { opacity: 1; transform: translateX(-50%) scaleY(1.05); }
-      100% { opacity: 0; transform: translateX(-50%) scaleY(1.12); }
-    }
-
-    .fx-boom-ring {
-      position: absolute;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 6px solid #ffd84d;
-      box-shadow: 0 0 24px #ff5917, inset 0 0 16px #ff922e;
-      transform: translate(-50%, -50%) scale(0.3);
-      animation: boomRing 0.42s cubic-bezier(0.12, 0.8, 0.25, 1) forwards;
-    }
-    @keyframes boomRing {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
-      70% { opacity: 0.9; transform: translate(-50%, -50%) scale(2.8); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(3.5); }
-    }
-
-    .fx-fireball {
-      position: absolute;
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffffff 0%, #ffe055 35%, #ff621f 70%, rgba(255, 60, 0, 0) 100%);
-      transform: translate(-50%, -50%) scale(0.4);
-      animation: firePop 0.38s ease-out forwards;
-    }
-    @keyframes firePop {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
-      45% { opacity: 1; transform: translate(-50%, -50%) scale(1.9); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); }
-    }
-
-    .fx-spark {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #ffe055;
-      box-shadow: 0 0 8px #ff5e1a;
-      transform: translate(-50%, -50%);
-      animation: sparkFly 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes sparkFly {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.2); }
-    }
-
-    .fx-cell-flash {
-      position: absolute;
-      border-radius: 10px;
-      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,155,40,0.7) 70%, transparent 100%);
-      animation: cellFlash 0.32s ease-out forwards;
-    }
-    @keyframes cellFlash {
-      0% { opacity: 0.95; transform: scale(0.75); }
-      100% { opacity: 0; transform: scale(1.15); }
-    }
-
-    /* 하단 부스터 바 */
     .footer-bar {
-      position: relative;
-      z-index: 5;
       padding: 6px 14px calc(env(safe-area-inset-bottom, 8px) + 10px);
       display: flex;
       justify-content: center;
       gap: 14px;
-      align-items: center;
+      z-index: 5;
     }
-
     .booster-btn {
-      width: 60px;
-      height: 60px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
-      border: 3.5px solid var(--gold);
+      border: 3.5px solid #f5b935;
       background: radial-gradient(circle at 35% 25%, #3787eb 0%, #144385 100%);
       color: #fff;
-      font-size: 24px;
+      font-size: 22px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -524,20 +143,13 @@
       position: relative;
       cursor: pointer;
       box-shadow: 0 4px 10px rgba(0,0,0,0.45);
-      transition: transform 0.12s ease;
     }
-
-    .booster-btn:active { transform: scale(0.92); }
     .booster-btn.active {
       border-color: #6cff7c;
       box-shadow: 0 0 16px #6cff7c;
       transform: scale(1.06);
     }
-    .booster-btn:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-
+    .booster-btn:disabled { opacity: 0.45; }
     .booster-count {
       position: absolute;
       bottom: -4px;
@@ -546,22 +158,16 @@
       color: #fff;
       font-size: 11px;
       font-weight: 900;
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       border-radius: 50%;
       border: 2px solid #fff;
       display: flex;
       align-items: center;
       justify-content: center;
     }
+    .booster-sub { font-size: 9px; font-weight: 700; margin-top: -2px; }
 
-    .booster-sub {
-      font-size: 9px;
-      font-weight: 700;
-      margin-top: -2px;
-    }
-
-    /* 결과 모달 */
     .modal {
       position: absolute;
       inset: 0;
@@ -574,32 +180,16 @@
       padding: 20px;
     }
     .modal.show { display: flex; }
-
     .modal-card {
       width: 100%;
-      max-width: 320px;
-      background: var(--panel-cream);
-      border: 4px solid var(--gold);
+      max-width: 310px;
+      background: linear-gradient(180deg, #fff8e6 0%, #f3e4bf 100%);
+      border: 4px solid #f5b935;
       border-radius: 22px;
-      padding: 24px 18px;
+      padding: 22px 18px;
       text-align: center;
       color: #3a2610;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
     }
-
-    .modal-title {
-      font-size: 24px;
-      font-weight: 900;
-      margin: 6px 0 8px;
-    }
-
-    .modal-desc {
-      font-size: 14px;
-      line-height: 1.5;
-      color: #5c4324;
-      margin-bottom: 18px;
-    }
-
     .play-again-btn {
       width: 100%;
       border: none;
@@ -611,62 +201,49 @@
       background: linear-gradient(180deg, #3ad150 0%, #1d962f 100%);
       border-bottom: 4px solid #13691f;
       cursor: pointer;
+      margin-top: 12px;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="scenery">
-      <div class="scenery-lake"></div>
-      <div class="scenery-lawn"></div>
-    </div>
-
     <header class="hud">
       <div class="hud-box">
         <div class="hud-label">목표</div>
         <div class="goals-row">
-          <div class="goal-item">
-            <span class="goal-icon">🦪</span>
-            <span class="goal-count" id="goalClam">12</span>
-          </div>
-          <div class="goal-item">
-            <span class="goal-icon">🏺</span>
-            <span class="goal-count" id="goalVase">3</span>
-          </div>
+          <span>🦪 <b id="goalClam">12</b></span>
+          <span>🏺 <b id="goalVase">3</b></span>
         </div>
       </div>
-
       <div class="king-frame">
         <div class="king-face" id="kingFace">🤴</div>
         <div class="king-badge" id="kingMsg">ROYAL</div>
       </div>
-
       <div class="hud-box">
         <div class="hud-label">남은 이동</div>
         <div class="moves-num" id="movesLeft">24</div>
       </div>
     </header>
 
-    <main class="board-stage">
-      <div class="combo-banner" id="comboBanner">ROYAL COMBO!</div>
-      <div class="board-wrap" id="board"></div>
+    <main class="stage" id="stage">
+      <canvas id="gameCanvas"></canvas>
     </main>
 
     <footer class="footer-bar">
-      <button class="booster-btn" id="hammerBtn" title="로열 해머 (원하는 칸 1회 타격)">
+      <button class="booster-btn" id="hammerBtn">
         <span>🔨</span>
         <span class="booster-sub">해머</span>
         <span class="booster-count" id="hammerCount">2</span>
       </button>
-      <button class="booster-btn" id="shuffleBtn" title="블록 다시 섞기">
+      <button class="booster-btn" id="shuffleBtn">
         <span>🔀</span>
         <span class="booster-sub">섞기</span>
       </button>
-      <button class="booster-btn" id="soundBtn" title="효과음 켜기/끄기">
+      <button class="booster-btn" id="soundBtn">
         <span id="soundIcon">🔊</span>
         <span class="booster-sub">소리</span>
       </button>
-      <button class="booster-btn" id="restartBtn" title="새 게임">
+      <button class="booster-btn" id="restartBtn">
         <span>🔄</span>
         <span class="booster-sub">새판</span>
       </button>
@@ -674,9 +251,9 @@
 
     <div class="modal" id="resultModal">
       <div class="modal-card">
-        <div style="font-size: 52px;" id="modalEmoji">🏆</div>
-        <div class="modal-title" id="modalTitle">레벨 클리어!</div>
-        <div class="modal-desc" id="modalDesc">모든 조개와 도자기를 멋지게 해결했어!</div>
+        <div style="font-size: 50px;" id="modalEmoji">🏆</div>
+        <h2 style="margin:6px 0;" id="modalTitle">레벨 클리어!</h2>
+        <p style="font-size:14px; color:#5c4324;" id="modalDesc"></p>
         <button class="play-again-btn" id="modalBtn">한 판 더 하기</button>
       </div>
     </div>
@@ -685,8 +262,6 @@
   <script>
     const ROWS = 9;
     const COLS = 8;
-
-    // 사진 속 계단형 보드 마스크 (1 = 유효 칸, 0 = 빈 공간)
     const BOARD_MASK = [
       [1,1,0,0,0,0,0,0],
       [1,1,0,0,0,0,0,0],
@@ -700,19 +275,36 @@
     ];
 
     const GEMS = ['crown', 'shield', 'ruby', 'leaf'];
-    const GEM_EMOJI = {
-      crown: '👑',
-      shield: '🛡️',
-      ruby: '💎',
-      leaf: '🍀',
-      'rocket-h': '🚀',
-      'rocket-v': '🚀',
-      tnt: '🧨',
-      clam: '🦪',
-      vase: '🏺'
+    const GEM_STYLE = {
+      crown:  { top: '#ffe96b', bot: '#eb9710', border: '#fff5b5', icon: '👑' },
+      shield: { top: '#5cc2ff', bot: '#155ed1', border: '#a8dfff', icon: '🛡️' },
+      ruby:   { top: '#ff6b78', bot: '#c8142b', border: '#ffb5bd', icon: '💎' },
+      leaf:   { top: '#5fe67e', bot: '#1b8c38', border: '#b3f9c2', icon: '🍀' }
     };
 
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageEl = document.getElementById('stage');
+
+    const goalClamEl = document.getElementById('goalClam');
+    const goalVaseEl = document.getElementById('goalVase');
+    const movesEl = document.getElementById('movesLeft');
+    const kingFaceEl = document.getElementById('kingFace');
+    const kingMsgEl = document.getElementById('kingMsg');
+    const hammerBtn = document.getElementById('hammerBtn');
+    const hammerCountEl = document.getElementById('hammerCount');
+    const resultModal = document.getElementById('resultModal');
+
+    let cellSize = 44;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let grid = [];
+    let particles = [];
+    let rockets = [];
+    let shockwaves = [];
+    let floatTexts = [];
+    let shakeTime = 0;
+    let shakePower = 0;
+
     let moves = 24;
     let goals = { clam: 12, vase: 3 };
     let hammers = 2;
@@ -720,19 +312,23 @@
     let soundOn = true;
     let busy = false;
     let selected = null;
-    let touchStart = null;
+    let dragState = null;
     let audioCtx = null;
 
-    const boardEl = document.getElementById('board');
-    const goalClamEl = document.getElementById('goalClam');
-    const goalVaseEl = document.getElementById('goalVase');
-    const movesEl = document.getElementById('movesLeft');
-    const kingFaceEl = document.getElementById('kingFace');
-    const kingMsgEl = document.getElementById('kingMsg');
-    const comboBannerEl = document.getElementById('comboBanner');
-    const hammerBtn = document.getElementById('hammerBtn');
-    const hammerCountEl = document.getElementById('hammerCount');
-    const resultModal = document.getElementById('resultModal');
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      const maxW = rect.width - 12;
+      const maxH = rect.height - 12;
+      cellSize = Math.floor(Math.min(maxW / COLS, maxH / ROWS));
+      const w = cellSize * COLS;
+      const h = cellSize * ROWS;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
     function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08) {
       if (!soundOn) return;
@@ -751,56 +347,67 @@
       } catch {}
     }
 
-    function playMatchSound(combo) {
-      playTone(440 + combo * 90, 0.12, 'triangle', 0.1);
-      setTimeout(() => playTone(620 + combo * 90, 0.14, 'sine', 0.08), 55);
-    }
-
-    function playBoomSound() {
-      playTone(130, 0.25, 'sawtooth', 0.14);
-      setTimeout(() => playTone(85, 0.22, 'square', 0.12), 60);
-    }
-
-    function sleep(ms) {
-      return new Promise(r => setTimeout(r, ms));
+    function playBoom() {
+      playTone(125, 0.28, 'sawtooth', 0.14);
+      setTimeout(() => playTone(75, 0.25, 'square', 0.12), 50);
     }
 
     function isValid(r, c) {
       return r >= 0 && r < ROWS && c >= 0 && c < COLS && BOARD_MASK[r][c] === 1;
     }
 
-    function randomGem() {
-      return { kind: 'gem', color: GEMS[Math.floor(Math.random() * GEMS.length)] };
+    function makeTile(kind, r, c, extra = {}) {
+      return {
+        kind,
+        color: extra.color || null,
+        hp: extra.hp || 1,
+        x: c * cellSize,
+        y: r * cellSize,
+        tx: c * cellSize,
+        ty: r * cellSize,
+        vx: 0,
+        vy: 0,
+        scale: 1,
+        alpha: 1,
+        ...extra
+      };
+    }
+
+    function randomGem(r, c) {
+      const color = GEMS[Math.floor(Math.random() * GEMS.length)];
+      return makeTile('gem', r, c, { color });
     }
 
     function initGame() {
+      resizeCanvas();
       moves = 24;
       goals = { clam: 12, vase: 3 };
       hammers = 2;
       hammerMode = false;
       busy = false;
       selected = null;
+      particles = [];
+      rockets = [];
+      shockwaves = [];
+      floatTexts = [];
       resultModal.classList.remove('show');
       hammerBtn.classList.remove('active');
 
       grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-
-      // 사진처럼 왼쪽 열 중심 진주 조개 12개 + 도자기 3개 배치
       const clamCoords = [
         [0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],
         [4,1],[5,1],[6,1],[7,1]
       ];
       const vaseCoords = [[8,1],[8,4],[6,6]];
-
-      clamCoords.forEach(([r, c]) => { grid[r][c] = { kind: 'clam', hp: 2 }; });
-      vaseCoords.forEach(([r, c]) => { grid[r][c] = { kind: 'vase', hp: 2 }; });
+      clamCoords.forEach(([r, c]) => { grid[r][c] = makeTile('clam', r, c, { hp: 2 }); });
+      vaseCoords.forEach(([r, c]) => { grid[r][c] = makeTile('vase', r, c, { hp: 2 }); });
 
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (!isValid(r, c) || grid[r][c]) continue;
           let g;
           do {
-            g = randomGem();
+            g = randomGem(r, c);
           } while (
             (c >= 2 && grid[r][c-1]?.color === g.color && grid[r][c-2]?.color === g.color) ||
             (r >= 2 && grid[r-1][c]?.color === g.color && grid[r-2][c]?.color === g.color)
@@ -809,31 +416,16 @@
         }
       }
 
-      // 초반 손맛을 위해 로켓 1개, TNT 1개 기본 배치
-      grid[5][2] = { kind: 'rocket-h' };
-      grid[7][6] = { kind: 'tnt' };
-
+      grid[5][2] = makeTile('rocket-h', 5, 2);
+      grid[7][6] = makeTile('tnt', 7, 6);
       updateHud();
-      renderBoard();
     }
 
     function updateHud() {
-      if (goals.clam <= 0) {
-        goalClamEl.textContent = '✓';
-        goalClamEl.className = 'goal-count goal-done';
-      } else {
-        goalClamEl.textContent = goals.clam;
-        goalClamEl.className = 'goal-count';
-      }
-
-      if (goals.vase <= 0) {
-        goalVaseEl.textContent = '✓';
-        goalVaseEl.className = 'goal-count goal-done';
-      } else {
-        goalVaseEl.textContent = goals.vase;
-        goalVaseEl.className = 'goal-count';
-      }
-
+      goalClamEl.textContent = goals.clam <= 0 ? '✓' : goals.clam;
+      goalClamEl.style.color = goals.clam <= 0 ? '#1a9e3a' : '#2c1a05';
+      goalVaseEl.textContent = goals.vase <= 0 ? '✓' : goals.vase;
+      goalVaseEl.style.color = goals.vase <= 0 ? '#1a9e3a' : '#2c1a05';
       movesEl.textContent = moves;
       movesEl.className = moves <= 5 ? 'moves-num low' : 'moves-num';
       hammerCountEl.textContent = hammers;
@@ -851,170 +443,347 @@
       }
     }
 
-    function renderBoard(clearingSet = new Set()) {
-      boardEl.innerHTML = '';
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const cell = document.createElement('div');
-          const valid = isValid(r, c);
-          cell.className = valid ? `cell valid ${(r + c) % 2 === 0 ? '' : 'alt'}` : 'cell void';
-          cell.dataset.r = r;
-          cell.dataset.c = c;
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
 
-          if (selected && selected.r === r && selected.c === c) {
-            cell.classList.add('selected');
-          }
-          if (hammerMode && valid && grid[r][c]) {
-            cell.classList.add('hammer-target');
-          }
+    function drawTile(t) {
+      const pad = cellSize * 0.08;
+      const size = cellSize - pad * 2;
+      const cx = t.x + cellSize / 2;
+      const cy = t.y + cellSize / 2;
 
-          if (valid && grid[r][c]) {
-            const t = grid[r][c];
-            const tile = document.createElement('div');
-            tile.className = 'tile';
-            if (clearingSet.has(`${r},${c}`)) tile.classList.add('clearing');
-            if (t._drop) {
-              tile.classList.add('pop');
-              tile.style.setProperty('--drop-y', `${-t._drop * 105}%`);
-              delete t._drop;
-            }
+      ctx.save();
+      ctx.globalAlpha = t.alpha;
+      ctx.translate(cx, cy);
+      ctx.scale(t.scale, t.scale);
 
-            if (t.kind === 'gem') {
-              tile.classList.add(`gem-${t.color}`);
-              tile.textContent = GEM_EMOJI[t.color];
-            } else if (t.kind === 'rocket-h' || t.kind === 'rocket-v') {
-              tile.classList.add(`special-${t.kind}`);
-              tile.textContent = '🚀';
-              const dir = document.createElement('span');
-              dir.className = 'tnt-tag';
-              dir.textContent = t.kind === 'rocket-h' ? '↔' : '↕';
-              tile.appendChild(dir);
-            } else if (t.kind === 'tnt') {
-              tile.classList.add('special-tnt');
-              tile.textContent = '🧨';
-              const tag = document.createElement('span');
-              tag.className = 'tnt-tag';
-              tag.textContent = 'TNT';
-              tile.appendChild(tag);
-            } else if (t.kind === 'clam') {
-              tile.classList.add('obs-clam');
-              if (t.hp === 1) tile.classList.add('open');
-              tile.textContent = t.hp === 1 ? '🫧' : '🦪';
-              const pip = document.createElement('span');
-              pip.className = 'hp-pip';
-              pip.textContent = t.hp === 1 ? '진주!' : '2';
-              tile.appendChild(pip);
-            } else if (t.kind === 'vase') {
-              tile.classList.add('obs-vase');
-              if (t.hp === 1) tile.classList.add('cracked');
-              tile.textContent = '🏺';
-              const pip = document.createElement('span');
-              pip.className = 'hp-pip';
-              pip.textContent = t.hp === 1 ? '금감' : '2';
-              tile.appendChild(pip);
-            }
+      const x0 = -size / 2;
+      const y0 = -size / 2;
+      const rad = size * 0.22;
 
-            cell.appendChild(tile);
-          }
-          boardEl.appendChild(cell);
-        }
+      // 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      roundRect(x0, y0 + 3, size, size, rad);
+      ctx.fill();
+
+      const grad = ctx.createLinearGradient(0, y0, 0, y0 + size);
+      let border = '#fff';
+      let label = '';
+      let sub = '';
+
+      if (t.kind === 'gem') {
+        const st = GEM_STYLE[t.color];
+        grad.addColorStop(0, st.top);
+        grad.addColorStop(1, st.bot);
+        border = st.border;
+        label = st.icon;
+      } else if (t.kind === 'rocket-h' || t.kind === 'rocket-v') {
+        grad.addColorStop(0, '#ff9838');
+        grad.addColorStop(1, '#1a5fd1');
+        border = '#ffe566';
+        label = '🚀';
+        sub = t.kind === 'rocket-h' ? '↔' : '↕';
+      } else if (t.kind === 'tnt') {
+        grad.addColorStop(0, '#ff6d4d');
+        grad.addColorStop(1, '#8c1508');
+        border = '#ffd859';
+        label = '🧨';
+        sub = 'TNT';
+      } else if (t.kind === 'clam') {
+        grad.addColorStop(0, t.hp === 1 ? '#ffe4f0' : '#ffafd0');
+        grad.addColorStop(1, t.hp === 1 ? '#f082b0' : '#db568d');
+        border = t.hp === 1 ? '#72f2ff' : '#ffe3ef';
+        label = t.hp === 1 ? '🫧' : '🦪';
+        sub = t.hp === 1 ? '진주' : '2';
+      } else if (t.kind === 'vase') {
+        grad.addColorStop(0, t.hp === 1 ? '#9d72e8' : '#b88fff');
+        grad.addColorStop(1, t.hp === 1 ? '#411b7a' : '#5e2da8');
+        border = t.hp === 1 ? '#ffd166' : '#e1d0ff';
+        label = '🏺';
+        sub = t.hp === 1 ? '금감' : '2';
+      }
+
+      ctx.fillStyle = grad;
+      roundRect(x0, y0, size, size, rad);
+      ctx.fill();
+
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+
+      // 상단 하이라이트
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      roundRect(x0 + 3, y0 + 2, size - 6, size * 0.34, rad * 0.6);
+      ctx.fill();
+
+      // 아이콘
+      ctx.font = `${Math.floor(size * 0.56)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, 0, 1);
+
+      if (sub) {
+        ctx.fillStyle = t.kind === 'tnt' || t.kind.startsWith('rocket') ? '#ffd859' : 'rgba(0,0,0,0.68)';
+        roundRect(x0 + size * 0.52, y0 + 1, size * 0.46, 13, 5);
+        ctx.fill();
+        ctx.fillStyle = t.kind === 'tnt' || t.kind.startsWith('rocket') ? '#5c1000' : '#fff';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(sub, x0 + size * 0.75, y0 + 8);
+      }
+
+      ctx.restore();
+    }
+
+    function spawnParticles(cx, cy, colors, count = 14, speed = 4.5) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.4 + Math.random() * 0.8) * speed;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.5,
+          size: 3 + Math.random() * 4.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          decay: 0.024 + Math.random() * 0.02
+        });
       }
     }
 
-    function isSpecial(t) {
-      return t && (t.kind === 'rocket-h' || t.kind === 'rocket-v' || t.kind === 'tnt');
+    function spawnTNTBlast(r, c, big = false) {
+      const cx = (c + 0.5) * cellSize;
+      const cy = (r + 0.5) * cellSize;
+      shockwaves.push({
+        x: cx, y: cy,
+        r: 8,
+        maxR: cellSize * (big ? 2.9 : 1.9),
+        alpha: 1,
+        color: '#ff9429'
+      });
+      shockwaves.push({
+        x: cx, y: cy,
+        r: 4,
+        maxR: cellSize * (big ? 2.2 : 1.35),
+        alpha: 0.9,
+        color: '#fff3a1'
+      });
+      spawnParticles(cx, cy, ['#ff5722', '#ff9800', '#ffeb3b', '#ffffff'], big ? 36 : 24, big ? 7.5 : 5.5);
+      shakeTime = 16;
+      shakePower = big ? 7 : 5;
     }
 
-    function isObstacle(t) {
-      return t && (t.kind === 'clam' || t.kind === 'vase');
+    function spawnRocketProjectiles(r, c, dir) {
+      const cx = (c + 0.5) * cellSize;
+      const cy = (r + 0.5) * cellSize;
+      const spd = 12;
+      if (dir === 'h' || dir === 'cross') {
+        rockets.push({ x: cx, y: cy, vx: -spd, vy: 0, life: 36 });
+        rockets.push({ x: cx, y: cy, vx: spd, vy: 0, life: 36 });
+      }
+      if (dir === 'v' || dir === 'cross') {
+        rockets.push({ x: cx, y: cy, vx: 0, vy: -spd, life: 36 });
+        rockets.push({ x: cx, y: cy, vx: 0, vy: spd, life: 36 });
+      }
+      shakeTime = 8;
+      shakePower = 3;
     }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+
+      if (shakeTime > 0) {
+        shakeTime--;
+        const sx = (Math.random() - 0.5) * shakePower * 2;
+        const sy = (Math.random() - 0.5) * shakePower * 2;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. 보드 칸 배경
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isValid(r, c)) continue;
+          const x = c * cellSize;
+          const y = r * cellSize;
+          ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(24, 48, 84, 0.88)' : 'rgba(33, 62, 104, 0.88)';
+          roundRect(x + 1, y + 1, cellSize - 2, cellSize - 2, 7);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 212, 102, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (selected && selected.r === r && selected.c === c) {
+            ctx.strokeStyle = '#ffe55c';
+            ctx.lineWidth = 3;
+            roundRect(x + 2, y + 2, cellSize - 4, cellSize - 4, 7);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 2. 타일 위치 보간 (부드러운 60fps 이동 & 낙하)
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = grid[r][c];
+          if (!t) continue;
+          t.x += (t.tx - t.x) * 0.28;
+          t.y += (t.ty - t.y) * 0.26;
+          if (Math.abs(t.tx - t.x) < 0.4) t.x = t.tx;
+          if (Math.abs(t.ty - t.y) < 0.4) t.y = t.ty;
+          drawTile(t);
+        }
+      }
+
+      // 3. 폭발 충격파 링
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const s = shockwaves[i];
+        s.r += (s.maxR - s.r) * 0.22;
+        s.alpha -= 0.045;
+        if (s.alpha <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. 로켓 발사체
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rk = rockets[i];
+        rk.x += rk.vx;
+        rk.y += rk.vy;
+        rk.life--;
+        spawnParticles(rk.x, rk.y, ['#ffe066', '#ff7b29', '#ffffff'], 2, 1.8);
+        ctx.save();
+        ctx.font = `${Math.floor(cellSize * 0.55)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🚀', rk.x, rk.y);
+        ctx.restore();
+        if (rk.life <= 0 || rk.x < -30 || rk.x > COLS * cellSize + 30 || rk.y < -30 || rk.y > ROWS * cellSize + 30) {
+          rockets.splice(i, 1);
+        }
+      }
+
+      // 5. 불꽃/파편 파티클
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. 콤보 텍스트
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.y -= 0.7;
+        ft.life -= 0.02;
+        if (ft.life <= 0) {
+          floatTexts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = ft.life;
+        ctx.font = '900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#3a1a00';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = '#ffe055';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function isSpecial(t) { return t && (t.kind === 'rocket-h' || t.kind === 'rocket-v' || t.kind === 'tnt'); }
+    function isObstacle(t) { return t && (t.kind === 'clam' || t.kind === 'vase'); }
 
     function findMatches() {
       const matched = new Set();
       const spawns = [];
-
-      // 가로 탐색
       const hRuns = [];
       for (let r = 0; r < ROWS; r++) {
         let c = 0;
         while (c < COLS) {
           const t = grid[r][c];
-          if (isValid(r, c) && t && t.kind === 'gem') {
+          if (isValid(r, c) && t?.kind === 'gem') {
             let end = c;
-            while (end + 1 < COLS && isValid(r, end + 1) && grid[r][end + 1]?.kind === 'gem' && grid[r][end + 1].color === t.color) {
-              end++;
-            }
+            while (end + 1 < COLS && isValid(r, end + 1) && grid[r][end + 1]?.kind === 'gem' && grid[r][end + 1].color === t.color) end++;
             const len = end - c + 1;
             if (len >= 3) {
               const cells = [];
-              for (let k = c; k <= end; k++) {
-                cells.push([r, k]);
-                matched.add(`${r},${k}`);
-              }
+              for (let k = c; k <= end; k++) { cells.push([r, k]); matched.add(`${r},${k}`); }
               hRuns.push({ len, cells, color: t.color });
             }
             c = end + 1;
-          } else {
-            c++;
-          }
+          } else c++;
         }
       }
 
-      // 세로 탐색
       const vRuns = [];
       for (let c = 0; c < COLS; c++) {
         let r = 0;
         while (r < ROWS) {
           const t = grid[r][c];
-          if (isValid(r, c) && t && t.kind === 'gem') {
+          if (isValid(r, c) && t?.kind === 'gem') {
             let end = r;
-            while (end + 1 < ROWS && isValid(end + 1, c) && grid[end + 1][c]?.kind === 'gem' && grid[end + 1][c].color === t.color) {
-              end++;
-            }
+            while (end + 1 < ROWS && isValid(end + 1, c) && grid[end + 1][c]?.kind === 'gem' && grid[end + 1][c].color === t.color) end++;
             const len = end - r + 1;
             if (len >= 3) {
               const cells = [];
-              for (let k = r; k <= end; k++) {
-                cells.push([k, c]);
-                matched.add(`${k},${c}`);
-              }
+              for (let k = r; k <= end; k++) { cells.push([k, c]); matched.add(`${k},${c}`); }
               vRuns.push({ len, cells, color: t.color });
             }
             r = end + 1;
-          } else {
-            r++;
-          }
+          } else r++;
         }
       }
 
-      // 4매치/5매치/교차 -> 로켓 또는 TNT 생성
       hRuns.forEach(run => {
-        if (run.len >= 5) {
-          const mid = run.cells[Math.floor(run.len / 2)];
-          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'tnt' } });
-        } else if (run.len === 4) {
-          const mid = run.cells[1];
-          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'rocket-v' } });
-        }
+        if (run.len >= 5) spawns.push({ r: run.cells[2][0], c: run.cells[2][1], kind: 'tnt' });
+        else if (run.len === 4) spawns.push({ r: run.cells[1][0], c: run.cells[1][1], kind: 'rocket-v' });
       });
-
       vRuns.forEach(run => {
-        if (run.len >= 5) {
-          const mid = run.cells[Math.floor(run.len / 2)];
-          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'tnt' } });
-        } else if (run.len === 4) {
-          const mid = run.cells[1];
-          spawns.push({ r: mid[0], c: mid[1], tile: { kind: 'rocket-h' } });
-        }
+        if (run.len >= 5) spawns.push({ r: run.cells[2][0], c: run.cells[2][1], kind: 'tnt' });
+        else if (run.len === 4) spawns.push({ r: run.cells[1][0], c: run.cells[1][1], kind: 'rocket-h' });
       });
-
-      // 가로/세로 교차(L/T자)면 TNT
       hRuns.forEach(hr => {
         vRuns.forEach(vr => {
           if (hr.color !== vr.color) return;
           for (const [r1, c1] of hr.cells) {
             if (vr.cells.some(([r2, c2]) => r1 === r2 && c1 === c2)) {
-              spawns.push({ r: r1, c: c1, tile: { kind: 'tnt' } });
+              spawns.push({ r: r1, c: c1, kind: 'tnt' });
               break;
             }
           }
@@ -1025,10 +794,12 @@
     }
 
     function damageObstacleAt(r, c, toDestroy) {
-      if (!isValid(r, c)) return;
       const t = grid[r][c];
       if (!t || !isObstacle(t)) return;
       t.hp -= 1;
+      const cx = (c + 0.5) * cellSize;
+      const cy = (r + 0.5) * cellSize;
+      spawnParticles(cx, cy, ['#ffffff', '#ffd866', '#ff9ad5'], 10, 3.5);
       if (t.hp <= 0) {
         toDestroy.add(`${r},${c}`);
         if (t.kind === 'clam') goals.clam = Math.max(0, goals.clam - 1);
@@ -1036,204 +807,65 @@
       }
     }
 
-    function collectExplosionCells(r, c, kind, visitedSpecials, blastSet) {
+    function collectBlast(r, c, kind, visited, blastSet) {
       const key = `${r},${c}`;
-      if (visitedSpecials.has(key)) return;
-      visitedSpecials.add(key);
+      if (visited.has(key)) return;
+      visited.add(key);
       blastSet.add(key);
 
       if (kind === 'rocket-h') {
-        for (let cc = 0; cc < COLS; cc++) {
-          if (isValid(r, cc)) blastSet.add(`${r},${cc}`);
-        }
+        spawnRocketProjectiles(r, c, 'h');
+        for (let cc = 0; cc < COLS; cc++) if (isValid(r, cc)) blastSet.add(`${r},${cc}`);
       } else if (kind === 'rocket-v') {
-        for (let rr = 0; rr < ROWS; rr++) {
-          if (isValid(rr, c)) blastSet.add(`${rr},${c}`);
-        }
+        spawnRocketProjectiles(r, c, 'v');
+        for (let rr = 0; rr < ROWS; rr++) if (isValid(rr, c)) blastSet.add(`${rr},${c}`);
       } else if (kind === 'tnt') {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
-          }
-        }
+        spawnTNTBlast(r, c, false);
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
       } else if (kind === 'mega-cross') {
+        spawnRocketProjectiles(r, c, 'cross');
         for (let cc = 0; cc < COLS; cc++) if (isValid(r, cc)) blastSet.add(`${r},${cc}`);
         for (let rr = 0; rr < ROWS; rr++) if (isValid(rr, c)) blastSet.add(`${rr},${c}`);
       } else if (kind === 'mega-tnt') {
-        for (let dr = -2; dr <= 2; dr++) {
-          for (let dc = -2; dc <= 2; dc++) {
-            if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
-          }
-        }
-      }
-    }
-
-    function getFxLayer() {
-      let layer = boardEl.querySelector('.fx-layer');
-      if (!layer) {
-        layer = document.createElement('div');
-        layer.className = 'fx-layer';
-        boardEl.appendChild(layer);
-      }
-      return layer;
-    }
-
-    async function animateSwap(r1, c1, r2, c2, duration = 230) {
-      const cell1 = boardEl.querySelector(`.cell[data-r="${r1}"][data-c="${c1}"]`);
-      const cell2 = boardEl.querySelector(`.cell[data-r="${r2}"][data-c="${c2}"]`);
-      const tile1 = cell1?.querySelector('.tile');
-      const tile2 = cell2?.querySelector('.tile');
-      if (!tile1 || !tile2) {
-        await sleep(duration);
-        return;
-      }
-
-      const rect1 = cell1.getBoundingClientRect();
-      const rect2 = cell2.getBoundingClientRect();
-      const dx = rect2.left - rect1.left;
-      const dy = rect2.top - rect1.top;
-
-      tile1.style.zIndex = '10';
-      tile2.style.zIndex = '9';
-      tile1.style.transform = 'translate(0, 0)';
-      tile2.style.transform = 'translate(0, 0)';
-      void tile1.offsetWidth;
-
-      tile1.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      tile2.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-      tile1.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
-      tile2.style.transform = `translate(${-dx}px, ${-dy}px)`;
-
-      await sleep(duration + 25);
-    }
-
-    function spawnExplosionFX(initialList, blastSet) {
-      const layer = getFxLayer();
-      const boardRect = boardEl.getBoundingClientRect();
-
-      let hasTnt = false;
-      initialList.forEach(({ r, c, kind }) => {
-        const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-        if (!cell) return;
-        const cr = cell.getBoundingClientRect();
-        const cx = cr.left - boardRect.left + cr.width / 2;
-        const cy = cr.top - boardRect.top + cr.height / 2;
-
-        if (kind === 'tnt' || kind === 'mega-tnt') {
-          hasTnt = true;
-          const ring = document.createElement('div');
-          ring.className = 'fx-boom-ring';
-          ring.style.left = `${cx}px`;
-          ring.style.top = `${cy}px`;
-          if (kind === 'mega-tnt') {
-            ring.style.width = '76px';
-            ring.style.height = '76px';
-          }
-          layer.appendChild(ring);
-
-          const fire = document.createElement('div');
-          fire.className = 'fx-fireball';
-          fire.style.left = `${cx}px`;
-          fire.style.top = `${cy}px`;
-          if (kind === 'mega-tnt') {
-            fire.style.width = '112px';
-            fire.style.height = '112px';
-          }
-          layer.appendChild(fire);
-
-          const count = kind === 'mega-tnt' ? 18 : 12;
-          for (let i = 0; i < count; i++) {
-            const ang = (Math.PI * 2 * i) / count + (Math.random() * 0.25);
-            const dist = (kind === 'mega-tnt' ? 110 : 75) + Math.random() * 30;
-            const sp = document.createElement('div');
-            sp.className = 'fx-spark';
-            sp.style.left = `${cx}px`;
-            sp.style.top = `${cy}px`;
-            sp.style.setProperty('--tx', `${Math.cos(ang) * dist}px`);
-            sp.style.setProperty('--ty', `${Math.sin(ang) * dist}px`);
-            layer.appendChild(sp);
-          }
-        }
-
-        if (kind === 'rocket-h' || kind === 'mega-cross') {
-          const beam = document.createElement('div');
-          beam.className = 'fx-beam-h';
-          beam.style.left = '4px';
-          beam.style.right = '4px';
-          beam.style.top = `${cy}px`;
-          layer.appendChild(beam);
-        }
-
-        if (kind === 'rocket-v' || kind === 'mega-cross') {
-          const beam = document.createElement('div');
-          beam.className = 'fx-beam-v';
-          beam.style.top = '4px';
-          beam.style.bottom = '4px';
-          beam.style.left = `${cx}px`;
-          layer.appendChild(beam);
-        }
-      });
-
-      blastSet.forEach(k => {
-        const [r, c] = k.split(',').map(Number);
-        const cell = boardEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-        if (!cell) return;
-        const cr = cell.getBoundingClientRect();
-        const fl = document.createElement('div');
-        fl.className = 'fx-cell-flash';
-        fl.style.left = `${cr.left - boardRect.left}px`;
-        fl.style.top = `${cr.top - boardRect.top}px`;
-        fl.style.width = `${cr.width}px`;
-        fl.style.height = `${cr.height}px`;
-        layer.appendChild(fl);
-      });
-
-      if (hasTnt) {
-        boardEl.classList.remove('shake');
-        void boardEl.offsetWidth;
-        boardEl.classList.add('shake');
+        spawnTNTBlast(r, c, true);
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (isValid(r + dr, c + dc)) blastSet.add(`${r + dr},${c + dc}`);
       }
     }
 
     async function triggerSpecialBlast(initialList) {
       const blastSet = new Set();
-      const visitedSpecials = new Set();
+      const visited = new Set();
       const queue = [...initialList];
 
       while (queue.length > 0) {
         const { r, c, kind } = queue.shift();
-        const prevSize = blastSet.size;
-        collectExplosionCells(r, c, kind, visitedSpecials, blastSet);
-        if (blastSet.size >= prevSize) {
-          for (const k of blastSet) {
-            const [rr, cc] = k.split(',').map(Number);
-            const t = grid[rr][cc];
-            if (isSpecial(t) && !visitedSpecials.has(k)) {
-              queue.push({ r: rr, c: cc, kind: t.kind });
-            }
+        collectBlast(r, c, kind, visited, blastSet);
+        for (const k of blastSet) {
+          const [rr, cc] = k.split(',').map(Number);
+          const t = grid[rr][cc];
+          if (isSpecial(t) && !visited.has(k)) {
+            queue.push({ r: rr, c: cc, kind: t.kind });
           }
         }
       }
 
-      playBoomSound();
+      playBoom();
       const destroySet = new Set();
       for (const k of blastSet) {
         const [r, c] = k.split(',').map(Number);
         const t = grid[r][c];
         if (!t) continue;
-        if (isObstacle(t)) {
-          damageObstacleAt(r, c, destroySet);
-        } else {
-          destroySet.add(k);
-        }
+        if (isObstacle(t)) damageObstacleAt(r, c, destroySet);
+        else destroySet.add(k);
       }
 
-      renderBoard(destroySet);
-      spawnExplosionFX(initialList, blastSet);
-      await sleep(460);
-
+      await sleep(250);
       for (const k of destroySet) {
         const [r, c] = k.split(',').map(Number);
+        const t = grid[r][c];
+        if (t && !isObstacle(t)) {
+          spawnParticles((c + 0.5) * cellSize, (r + 0.5) * cellSize, ['#ffe055', '#ff6e40', '#ffffff'], 8, 4);
+        }
         grid[r][c] = null;
       }
       updateHud();
@@ -1242,38 +874,25 @@
     function applyGravityAndRefill() {
       for (let c = 0; c < COLS; c++) {
         const validRows = [];
-        for (let r = ROWS - 1; r >= 0; r--) {
-          if (isValid(r, c)) validRows.push(r);
-        }
+        for (let r = ROWS - 1; r >= 0; r--) if (isValid(r, c)) validRows.push(r);
         const existing = [];
-        for (const r of validRows) {
-          if (grid[r][c]) existing.push({ tile: grid[r][c], fromR: r });
-        }
+        for (const r of validRows) if (grid[r][c]) existing.push(grid[r][c]);
+
         validRows.forEach((r, idx) => {
           if (idx < existing.length) {
-            const item = existing[idx];
-            const dist = r - item.fromR;
-            if (dist > 0) item.tile._drop = dist;
-            grid[r][c] = item.tile;
+            const t = existing[idx];
+            t.tx = c * cellSize;
+            t.ty = r * cellSize;
+            grid[r][c] = t;
           } else {
-            const g = randomGem();
-            g._drop = 2 + (idx - existing.length);
+            const g = randomGem(r, c);
+            g.y = -(idx - existing.length + 1.5) * cellSize;
+            g.tx = c * cellSize;
+            g.ty = r * cellSize;
             grid[r][c] = g;
           }
         });
       }
-    }
-
-    function showCombo(n) {
-      if (n < 2) return;
-      const words = ['', '', 'GOOD!', 'GREAT!', 'AWESOME!', 'ROYAL COMBO!'];
-      comboBannerEl.textContent = `${words[Math.min(n, 5)]} x${n}`;
-      comboBannerEl.classList.add('show');
-      kingFaceEl.textContent = '🤩';
-      setTimeout(() => {
-        comboBannerEl.classList.remove('show');
-        updateHud();
-      }, 850);
     }
 
     async function resolveBoard(initialCombo = 0) {
@@ -1282,9 +901,11 @@
         const { matched, spawns } = findMatches();
         if (matched.size === 0) break;
 
-        combo += 1;
-        playMatchSound(combo);
-        showCombo(combo);
+        combo++;
+        playTone(440 + combo * 80, 0.12, 'triangle', 0.1);
+        if (combo >= 2) {
+          floatTexts.push({ x: (COLS * cellSize) / 2, y: (ROWS * cellSize) * 0.42, text: `ROYAL x${combo}!`, life: 1.1 });
+        }
 
         const toDestroy = new Set();
         const chainSpecials = [];
@@ -1293,11 +914,13 @@
         for (const k of matched) {
           const [r, c] = k.split(',').map(Number);
           toDestroy.add(k);
-
-          // 인접 조개/도자기 1타격
+          const t = grid[r][c];
+          if (t?.kind === 'gem') {
+            const st = GEM_STYLE[t.color];
+            spawnParticles((c + 0.5) * cellSize, (r + 0.5) * cellSize, [st.top, st.bot, '#ffffff'], 8, 3.8);
+          }
           [[0,1],[0,-1],[1,0],[-1,0]].forEach(([dr, dc]) => {
-            const nr = r + dr, nc = c + dc;
-            const ok = `${nr},${nc}`;
+            const nr = r + dr, nc = c + dc, ok = `${nr},${nc}`;
             if (isValid(nr, nc) && isObstacle(grid[nr][nc]) && !damagedObs.has(ok)) {
               damagedObs.add(ok);
               damageObstacleAt(nr, nc, toDestroy);
@@ -1305,32 +928,22 @@
           });
         }
 
-        renderBoard(toDestroy);
-        await sleep(200);
-
+        await sleep(140);
         for (const k of toDestroy) {
           const [r, c] = k.split(',').map(Number);
-          if (isSpecial(grid[r][c])) {
-            chainSpecials.push({ r, c, kind: grid[r][c].kind });
-          }
+          if (isSpecial(grid[r][c])) chainSpecials.push({ r, c, kind: grid[r][c].kind });
           grid[r][c] = null;
         }
-
-        // 특수 블록 생성
         spawns.forEach(sp => {
-          grid[sp.r][sp.c] = sp.tile;
+          grid[sp.r][sp.c] = makeTile(sp.kind, sp.r, sp.c);
         });
 
-        if (chainSpecials.length > 0) {
-          await triggerSpecialBlast(chainSpecials);
-        }
+        if (chainSpecials.length > 0) await triggerSpecialBlast(chainSpecials);
 
         applyGravityAndRefill();
         updateHud();
-        renderBoard();
-        await sleep(210);
+        await sleep(240);
       }
-
       checkGameEnd();
     }
 
@@ -1340,9 +953,6 @@
         document.getElementById('modalTitle').textContent = '왕의 승리! 클리어!';
         document.getElementById('modalDesc').textContent = `남은 이동 ${moves}회를 남기고 모든 조개와 도자기를 깨뜨렸어!`;
         resultModal.classList.add('show');
-        playTone(523, 0.14);
-        setTimeout(() => playTone(659, 0.14), 110);
-        setTimeout(() => playTone(784, 0.25), 220);
       } else if (moves <= 0) {
         document.getElementById('modalEmoji').textContent = '👑';
         document.getElementById('modalTitle').textContent = '아쉽다! 이동 횟수 끝';
@@ -1355,35 +965,30 @@
       if (busy || !isValid(r1, c1) || !isValid(r2, c2)) return;
       const t1 = grid[r1][c1];
       const t2 = grid[r2][c2];
-      if (!t1 || !t2 || isObstacle(t1) || isObstacle(t2)) {
-        playTone(180, 0.06);
-        return;
-      }
+      if (!t1 || !t2 || isObstacle(t1) || isObstacle(t2)) return;
 
       busy = true;
       selected = null;
-      playTone(340, 0.06);
-      await animateSwap(r1, c1, r2, c2, 160);
+      playTone(360, 0.06);
 
       grid[r1][c1] = t2;
       grid[r2][c2] = t1;
-      renderBoard();
+      t1.tx = c2 * cellSize; t1.ty = r2 * cellSize;
+      t2.tx = c1 * cellSize; t2.ty = r1 * cellSize;
+      await sleep(200);
 
-      // 특수 + 특수 합체!
       if (isSpecial(t1) && isSpecial(t2)) {
         moves = Math.max(0, moves - 1);
         updateHud();
         const comboKind = (t1.kind === 'tnt' && t2.kind === 'tnt') ? 'mega-tnt' : 'mega-cross';
         await triggerSpecialBlast([{ r: r2, c: c2, kind: comboKind }]);
         applyGravityAndRefill();
-        renderBoard();
-        await sleep(200);
+        await sleep(240);
         await resolveBoard(1);
         busy = false;
         return;
       }
 
-      // 특수 블록 1개만 스왑해도 즉시 발동!
       if (isSpecial(t1) || isSpecial(t2)) {
         moves = Math.max(0, moves - 1);
         updateHud();
@@ -1392,8 +997,7 @@
         if (isSpecial(t2)) list.push({ r: r1, c: c1, kind: t2.kind });
         await triggerSpecialBlast(list);
         applyGravityAndRefill();
-        renderBoard();
-        await sleep(200);
+        await sleep(240);
         await resolveBoard(1);
         busy = false;
         return;
@@ -1401,12 +1005,12 @@
 
       const { matched } = findMatches();
       if (matched.size === 0) {
-        // 매치 없으면 다시 미끄러져 원위치!
         playTone(190, 0.09);
-        await animateSwap(r1, c1, r2, c2, 150);
         grid[r1][c1] = t1;
         grid[r2][c2] = t2;
-        renderBoard();
+        t1.tx = c1 * cellSize; t1.ty = r1 * cellSize;
+        t2.tx = c2 * cellSize; t2.ty = r2 * cellSize;
+        await sleep(200);
         busy = false;
         return;
       }
@@ -1417,45 +1021,39 @@
       busy = false;
     }
 
-    async function handleCellAction(r, c) {
+    async function handleCellTap(r, c) {
       if (busy || !isValid(r, c) || !grid[r][c]) return;
 
       if (hammerMode) {
         if (hammers <= 0) return;
         busy = true;
         hammerMode = false;
-        hammers -= 1;
+        hammers--;
         hammerBtn.classList.remove('active');
-
         const t = grid[r][c];
         const destroySet = new Set();
         if (isSpecial(t)) {
           await triggerSpecialBlast([{ r, c, kind: t.kind }]);
         } else if (isObstacle(t)) {
           damageObstacleAt(r, c, destroySet);
-          renderBoard(destroySet);
-          await sleep(200);
           for (const k of destroySet) {
             const [rr, cc] = k.split(',').map(Number);
             grid[rr][cc] = null;
           }
+          playBoom();
         } else {
-          destroySet.add(`${r},${c}`);
-          renderBoard(destroySet);
-          await sleep(180);
+          spawnParticles((c + 0.5) * cellSize, (r + 0.5) * cellSize, ['#ffe055', '#ffffff'], 14, 4.5);
           grid[r][c] = null;
+          playBoom();
         }
-        playBoomSound();
         applyGravityAndRefill();
         updateHud();
-        renderBoard();
-        await sleep(200);
+        await sleep(240);
         await resolveBoard(0);
         busy = false;
         return;
       }
 
-      // 특수 블록 더블탭/단독탭 발동 지원 (이미 선택된 특수 블록 한 번 더 누르면 발동)
       if (selected && selected.r === r && selected.c === c) {
         if (isSpecial(grid[r][c])) {
           busy = true;
@@ -1464,75 +1062,61 @@
           updateHud();
           await triggerSpecialBlast([{ r, c, kind: grid[r][c].kind }]);
           applyGravityAndRefill();
-          renderBoard();
-          await sleep(200);
+          await sleep(240);
           await resolveBoard(1);
           busy = false;
           return;
         }
         selected = null;
-        renderBoard();
         return;
       }
 
-      if (isObstacle(grid[r][c])) {
-        selected = null;
-        renderBoard();
-        return;
-      }
+      if (isObstacle(grid[r][c])) { selected = null; return; }
+      if (!selected) { selected = { r, c }; playTone(460, 0.04); return; }
 
-      if (!selected) {
-        selected = { r, c };
-        playTone(460, 0.04);
-        renderBoard();
-        return;
-      }
-
-      const dr = Math.abs(selected.r - r);
-      const dc = Math.abs(selected.c - c);
-      if (dr + dc === 1) {
+      if (Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1) {
         await handleSwap(selected.r, selected.c, r, c);
       } else {
         selected = { r, c };
         playTone(460, 0.04);
-        renderBoard();
       }
     }
 
-    // 터치 스와이프 + 클릭 지원
-    boardEl.addEventListener('pointerdown', (e) => {
-      const cell = e.target.closest('.cell');
-      if (!cell || busy) return;
-      const r = Number(cell.dataset.r);
-      const c = Number(cell.dataset.c);
-      touchStart = { r, c, x: e.clientX, y: e.clientY, moved: false };
+    function getCellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const c = Math.floor((e.clientX - rect.left) / cellSize);
+      const r = Math.floor((e.clientY - rect.top) / cellSize);
+      return { r, c };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (busy) return;
+      const { r, c } = getCellFromEvent(e);
+      if (!isValid(r, c)) return;
+      dragState = { r, c, x: e.clientX, y: e.clientY, swapped: false };
+      canvas.setPointerCapture(e.pointerId);
     });
 
-    boardEl.addEventListener('pointermove', async (e) => {
-      if (!touchStart || touchStart.moved || busy || hammerMode) return;
-      const dx = e.clientX - touchStart.x;
-      const dy = e.clientY - touchStart.y;
-      if (Math.hypot(dx, dy) < 20) return;
+    canvas.addEventListener('pointermove', async (e) => {
+      if (!dragState || dragState.swapped || busy || hammerMode) return;
+      const dx = e.clientX - dragState.x;
+      const dy = e.clientY - dragState.y;
+      if (Math.hypot(dx, dy) < 18) return;
 
-      touchStart.moved = true;
-      let nr = touchStart.r;
-      let nc = touchStart.c;
+      dragState.swapped = true;
+      let nr = dragState.r, nc = dragState.c;
       if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
       else nr += dy > 0 ? 1 : -1;
-
-      const sr = touchStart.r, sc = touchStart.c;
-      touchStart = null;
+      const sr = dragState.r, sc = dragState.c;
+      dragState = null;
       await handleSwap(sr, sc, nr, nc);
     });
 
-    boardEl.addEventListener('pointerup', async (e) => {
-      if (!touchStart || touchStart.moved) {
-        touchStart = null;
-        return;
-      }
-      const { r, c } = touchStart;
-      touchStart = null;
-      await handleCellAction(r, c);
+    canvas.addEventListener('pointerup', async (e) => {
+      if (!dragState || dragState.swapped) { dragState = null; return; }
+      const { r, c } = dragState;
+      dragState = null;
+      await handleCellTap(r, c);
     });
 
     hammerBtn.addEventListener('click', () => {
@@ -1540,29 +1124,25 @@
       hammerMode = !hammerMode;
       hammerBtn.classList.toggle('active', hammerMode);
       selected = null;
-      renderBoard();
     });
 
-    shuffleBtn.addEventListener('click', () => {
+    document.getElementById('shuffleBtn').addEventListener('click', () => {
       if (busy) return;
       const gems = [];
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (isValid(r, c) && grid[r][c]?.kind === 'gem') gems.push(grid[r][c]);
-        }
-      }
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isValid(r, c) && grid[r][c]?.kind === 'gem') gems.push(grid[r][c]);
       for (let i = gems.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [gems[i], gems[j]] = [gems[j], gems[i]];
       }
       let idx = 0;
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (isValid(r, c) && grid[r][c]?.kind === 'gem') grid[r][c] = gems[idx++];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (isValid(r, c) && grid[r][c]?.kind === 'gem') {
+          const g = gems[idx++];
+          g.tx = c * cellSize; g.ty = r * cellSize;
+          grid[r][c] = g;
         }
       }
       playTone(520, 0.1);
-      renderBoard();
     });
 
     document.getElementById('soundBtn').addEventListener('click', () => {
@@ -1572,8 +1152,18 @@
 
     document.getElementById('restartBtn').addEventListener('click', initGame);
     document.getElementById('modalBtn').addEventListener('click', initGame);
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (grid[r]?.[c]) {
+          grid[r][c].x = grid[r][c].tx = c * cellSize;
+          grid[r][c].y = grid[r][c].ty = r * cellSize;
+        }
+      }
+    });
 
     initGame();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
