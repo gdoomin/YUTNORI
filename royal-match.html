@@ -260,18 +260,18 @@
   </div>
 
   <script>
-    const ROWS = 9;
+    const ROWS = 8;
     const COLS = 8;
+    // 창의적 '왕관 성채' 대칭 보드 (고립 칸 0개, 모든 칸 2방향 이상 연결)
     const BOARD_MASK = [
-      [1,1,0,0,0,0,0,0],
-      [1,1,0,0,0,0,0,0],
-      [1,1,1,1,0,0,0,0],
-      [1,1,1,1,0,0,0,0],
+      [0,1,1,0,0,1,1,0],
       [1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1],
-      [1,1,1,1,1,1,1,1]
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,0]
     ];
 
     const GEMS = ['crown', 'shield', 'ruby', 'leaf'];
@@ -473,8 +473,8 @@
 
     function initGame() {
       resizeCanvas();
-      moves = 24;
-      goals = { clam: 12, vase: 3 };
+      moves = 22;
+      goals = { clam: 8, vase: 4 };
       hammers = 2;
       hammerMode = false;
       busy = false;
@@ -487,11 +487,14 @@
       hammerBtn.classList.remove('active');
 
       grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      // 모든 조개(8개)와 도자기(4개)가 중앙 젬들과 최소 2면 이상 맞닿아 100% 타격 가능하도록 대칭 배치
       const clamCoords = [
-        [0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],
-        [4,1],[5,1],[6,1],[7,1]
+        [2,1],[2,6],
+        [3,0],[3,7],
+        [4,0],[4,7],
+        [5,1],[5,6]
       ];
-      const vaseCoords = [[8,1],[8,4],[6,6]];
+      const vaseCoords = [[2,3],[2,4],[5,3],[5,4]];
       clamCoords.forEach(([r, c]) => { grid[r][c] = makeTile('clam', r, c, { hp: 2 }); });
       vaseCoords.forEach(([r, c]) => { grid[r][c] = makeTile('vase', r, c, { hp: 2 }); });
 
@@ -509,9 +512,58 @@
         }
       }
 
-      grid[5][2] = makeTile('rocket-h', 5, 2);
-      grid[7][6] = makeTile('tnt', 7, 6);
+      // 중앙 라인에 전략적 특수 블록 배치 (로켓+TNT 인접 콤보 또는 단발 폭발로 상하좌우 목표물 타격)
+      grid[3][3] = makeTile('tnt', 3, 3);
+      grid[3][4] = makeTile('rocket-h', 3, 4);
+      grid[4][3] = makeTile('rocket-v', 4, 3);
+      ensurePlayableBoard();
       updateHud();
+    }
+
+    function hasValidMove() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isValid(r, c) || !grid[r][c] || isObstacle(grid[r][c])) continue;
+          if (isSpecial(grid[r][c])) return true;
+          const dirs = [[0,1],[1,0]];
+          for (const [dr, dc] of dirs) {
+            const nr = r + dr, nc = c + dc;
+            if (!isValid(nr, nc) || !grid[nr][nc] || isObstacle(grid[nr][nc])) continue;
+            const t1 = grid[r][c], t2 = grid[nr][nc];
+            if (isSpecial(t2)) return true;
+            grid[r][c] = t2; grid[nr][nc] = t1;
+            const { matched } = findMatches();
+            grid[r][c] = t1; grid[nr][nc] = t2;
+            if (matched.size > 0) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function shuffleGems() {
+      const gems = [];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isValid(r, c) && grid[r][c]?.kind === 'gem') gems.push(grid[r][c]);
+      for (let i = gems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [gems[i], gems[j]] = [gems[j], gems[i]];
+      }
+      let idx = 0;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (isValid(r, c) && grid[r][c]?.kind === 'gem') {
+          const g = gems[idx++];
+          g.tx = c * cellSize; g.ty = r * cellSize;
+          grid[r][c] = g;
+        }
+      }
+    }
+
+    function ensurePlayableBoard() {
+      let tries = 0;
+      while (!hasValidMove() && tries < 20) {
+        shuffleGems();
+        tries++;
+      }
     }
 
     function updateHud() {
@@ -1043,6 +1095,11 @@
         updateHud();
         await sleep(240);
       }
+      if (!hasValidMove() && !(goals.clam <= 0 && goals.vase <= 0) && moves > 0) {
+        ensurePlayableBoard();
+        floatTexts.push({ x: (COLS * cellSize) / 2, y: (ROWS * cellSize) * 0.45, text: 'AUTO SHUFFLE!', life: 1.1 });
+        playSwap();
+      }
       checkGameEnd();
     }
 
@@ -1284,21 +1341,9 @@
 
     document.getElementById('shuffleBtn').addEventListener('click', () => {
       if (busy) return;
-      const gems = [];
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isValid(r, c) && grid[r][c]?.kind === 'gem') gems.push(grid[r][c]);
-      for (let i = gems.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [gems[i], gems[j]] = [gems[j], gems[i]];
-      }
-      let idx = 0;
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-        if (isValid(r, c) && grid[r][c]?.kind === 'gem') {
-          const g = gems[idx++];
-          g.tx = c * cellSize; g.ty = r * cellSize;
-          grid[r][c] = g;
-        }
-      }
-      playTone(520, 0.1);
+      shuffleGems();
+      ensurePlayableBoard();
+      playSwap();
     });
 
     document.getElementById('soundBtn').addEventListener('click', () => {
