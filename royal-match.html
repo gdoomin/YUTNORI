@@ -330,26 +330,119 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08) {
-      if (!soundOn) return;
+    function ensureAudio() {
+      if (!soundOn) return null;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch { return null; }
+    }
+
+    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.08, delay = 0) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      try {
+        const now = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      } catch {}
+    }
+
+    function playNoise(dur = 0.25, filterFreq = 800, vol = 0.14) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      try {
+        const bufSize = Math.floor(ac.sampleRate * dur);
+        const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, ac.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(120, ac.currentTime + dur);
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(vol, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        src.start();
+      } catch {}
+    }
+
+    function playSwap() {
+      playNoise(0.09, 1400, 0.06);
+      playTone(340, 0.07, 'triangle', 0.07);
+      playTone(460, 0.08, 'sine', 0.06, 0.03);
+    }
+
+    function playMatch(combo) {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+      const baseIdx = Math.min(combo - 1, 4);
+      playTone(scale[baseIdx], 0.14, 'triangle', 0.09, 0);
+      playTone(scale[baseIdx + 1], 0.16, 'sine', 0.08, 0.045);
+      playTone(scale[baseIdx + 2], 0.22, 'sine', 0.07, 0.09);
+    }
+
+    function playRocket() {
+      const ac = ensureAudio();
+      if (!ac) return;
+      playNoise(0.28, 2200, 0.11);
+      try {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1180, ac.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.08, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ac.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + dur);
+        osc.stop(ac.currentTime + 0.26);
       } catch {}
     }
 
     function playBoom() {
-      playTone(125, 0.28, 'sawtooth', 0.14);
-      setTimeout(() => playTone(75, 0.25, 'square', 0.12), 50);
+      const ac = ensureAudio();
+      if (!ac) return;
+      playNoise(0.42, 950, 0.22);
+      try {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(36, ac.currentTime + 0.34);
+        gain.gain.setValueAtTime(0.24, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.36);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.37);
+      } catch {}
+    }
+
+    function playClink() {
+      playTone(1320, 0.09, 'triangle', 0.09);
+      playTone(1980, 0.12, 'sine', 0.07, 0.025);
+    }
+
+    function playFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone(f, 0.35, 'triangle', 0.1, i * 0.09);
+      });
     }
 
     function isValid(r, c) {
@@ -582,6 +675,7 @@
     }
 
     function spawnRocketProjectiles(r, c, dir) {
+      playRocket();
       const cx = (c + 0.5) * cellSize;
       const cy = (r + 0.5) * cellSize;
       const spd = 12;
@@ -635,10 +729,14 @@
         for (let c = 0; c < COLS; c++) {
           const t = grid[r][c];
           if (!t) continue;
-          t.x += (t.tx - t.x) * 0.28;
-          t.y += (t.ty - t.y) * 0.26;
-          if (Math.abs(t.tx - t.x) < 0.4) t.x = t.tx;
-          if (Math.abs(t.ty - t.y) < 0.4) t.y = t.ty;
+          const isDragged = dragState && dragState.r === r && dragState.c === c;
+          if (!isDragged) {
+            t.x += (t.tx - t.x) * 0.34;
+            t.y += (t.ty - t.y) * 0.32;
+            t.scale += (1 - t.scale) * 0.28;
+            if (Math.abs(t.tx - t.x) < 0.35) t.x = t.tx;
+            if (Math.abs(t.ty - t.y) < 0.35) t.y = t.ty;
+          }
           drawTile(t);
         }
       }
@@ -797,6 +895,7 @@
       const t = grid[r][c];
       if (!t || !isObstacle(t)) return;
       t.hp -= 1;
+      playClink();
       const cx = (c + 0.5) * cellSize;
       const cy = (r + 0.5) * cellSize;
       spawnParticles(cx, cy, ['#ffffff', '#ffd866', '#ff9ad5'], 10, 3.5);
@@ -902,7 +1001,7 @@
         if (matched.size === 0) break;
 
         combo++;
-        playTone(440 + combo * 80, 0.12, 'triangle', 0.1);
+        playMatch(combo);
         if (combo >= 2) {
           floatTexts.push({ x: (COLS * cellSize) / 2, y: (ROWS * cellSize) * 0.42, text: `ROYAL x${combo}!`, life: 1.1 });
         }
@@ -949,6 +1048,7 @@
 
     function checkGameEnd() {
       if (goals.clam <= 0 && goals.vase <= 0) {
+        playFanfare();
         document.getElementById('modalEmoji').textContent = '🏆';
         document.getElementById('modalTitle').textContent = '왕의 승리! 클리어!';
         document.getElementById('modalDesc').textContent = `남은 이동 ${moves}회를 남기고 모든 조개와 도자기를 깨뜨렸어!`;
@@ -969,7 +1069,7 @@
 
       busy = true;
       selected = null;
-      playTone(360, 0.06);
+      playSwap();
 
       grid[r1][c1] = t2;
       grid[r2][c2] = t1;
@@ -1089,11 +1189,32 @@
       return { r, c };
     }
 
+    function resetDragVisuals(state) {
+      if (!state) return;
+      const t = grid[state.r]?.[state.c];
+      if (t) {
+        t.tx = state.c * cellSize;
+        t.ty = state.r * cellSize;
+        t.scale = 1;
+      }
+      if (state.neighbor) {
+        const nt = grid[state.neighbor.r]?.[state.neighbor.c];
+        if (nt) {
+          nt.tx = state.neighbor.c * cellSize;
+          nt.ty = state.neighbor.r * cellSize;
+        }
+      }
+    }
+
     canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio();
       if (busy) return;
       const { r, c } = getCellFromEvent(e);
       if (!isValid(r, c)) return;
-      dragState = { r, c, x: e.clientX, y: e.clientY, swapped: false };
+      const t = grid[r][c];
+      if (!t) return;
+      t.scale = 1.09;
+      dragState = { r, c, x: e.clientX, y: e.clientY, swapped: false, neighbor: null };
       canvas.setPointerCapture(e.pointerId);
     });
 
@@ -1101,22 +1222,57 @@
       if (!dragState || dragState.swapped || busy || hammerMode) return;
       const dx = e.clientX - dragState.x;
       const dy = e.clientY - dragState.y;
-      if (Math.hypot(dx, dy) < 18) return;
+      const dist = Math.hypot(dx, dy);
+      const t = grid[dragState.r]?.[dragState.c];
+      if (!t || isObstacle(t)) return;
+
+      // 실시간 손가락 추종 (타일이 손가락을 따라 살짝 이동)
+      let nr = dragState.r, nc = dragState.c;
+      let moveX = 0, moveY = 0;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        nc += dx > 0 ? 1 : -1;
+        moveX = Math.max(-cellSize * 0.45, Math.min(cellSize * 0.45, dx));
+      } else {
+        nr += dy > 0 ? 1 : -1;
+        moveY = Math.max(-cellSize * 0.45, Math.min(cellSize * 0.45, dy));
+      }
+
+      if (isValid(nr, nc) && grid[nr][nc] && !isObstacle(grid[nr][nc])) {
+        t.x = dragState.c * cellSize + moveX;
+        t.y = dragState.r * cellSize + moveY;
+        if (dragState.neighbor && (dragState.neighbor.r !== nr || dragState.neighbor.c !== nc)) {
+          const prevN = grid[dragState.neighbor.r]?.[dragState.neighbor.c];
+          if (prevN) { prevN.tx = dragState.neighbor.c * cellSize; prevN.ty = dragState.neighbor.r * cellSize; }
+        }
+        dragState.neighbor = { r: nr, c: nc };
+        const nt = grid[nr][nc];
+        nt.tx = nc * cellSize - moveX * 0.7;
+        nt.ty = nr * cellSize - moveY * 0.7;
+      }
+
+      if (dist < cellSize * 0.28) return;
 
       dragState.swapped = true;
-      let nr = dragState.r, nc = dragState.c;
-      if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
-      else nr += dy > 0 ? 1 : -1;
       const sr = dragState.r, sc = dragState.c;
+      t.scale = 1;
       dragState = null;
       await handleSwap(sr, sc, nr, nc);
     });
 
     canvas.addEventListener('pointerup', async (e) => {
-      if (!dragState || dragState.swapped) { dragState = null; return; }
-      const { r, c } = dragState;
+      if (!dragState) return;
+      if (dragState.swapped) { dragState = null; return; }
+      const st = dragState;
       dragState = null;
-      await handleCellTap(r, c);
+      resetDragVisuals(st);
+      await handleCellTap(st.r, st.c);
+    });
+
+    canvas.addEventListener('pointercancel', () => {
+      if (!dragState) return;
+      const st = dragState;
+      dragState = null;
+      resetDragVisuals(st);
     });
 
     hammerBtn.addEventListener('click', () => {
