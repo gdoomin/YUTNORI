@@ -116,7 +116,7 @@
   .bchip.poor{opacity:.55}
 
   /* ================= SHOP ================= */
-  .shop{flex:0 0 auto;height:clamp(200px,28.4dvh,238px);padding:0 8px calc(env(safe-area-inset-bottom,0px) + 6px);
+  .shop{flex:0 0 auto;height:clamp(206px,28.4dvh,238px);padding:0 8px calc(env(safe-area-inset-bottom,0px) + 6px);
     display:flex;flex-direction:column;gap:5px;
     background:linear-gradient(180deg,rgba(28,16,52,.55),rgba(12,7,24,.92));
     border-top:1.5px solid rgba(255,215,102,.35)}
@@ -125,7 +125,7 @@
     color:#cdc0ee;background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
   .tab.on{color:#3a1d00;background:linear-gradient(180deg,#ffe27a,#f3a41c);box-shadow:0 2px 0 #9c5600,inset 0 1px 0 rgba(255,255,255,.7)}
   .panes{flex:1 1 auto;min-height:0;position:relative}
-  .pane{position:absolute;inset:0;display:none;flex-direction:column;gap:4px}
+  .pane{position:absolute;inset:0;display:none;flex-direction:column;gap:4px;overflow:hidden}
   .pane.on{display:flex}
   .row{display:flex;align-items:center;gap:6px;width:100%;height:32px;flex:0 0 auto;padding:0 7px;
     border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);
@@ -172,6 +172,20 @@
     background:linear-gradient(180deg,#ffe9a8,#ffc24d);box-shadow:0 6px 18px rgba(0,0,0,.5);
     opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;white-space:nowrap}
   .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* 작은 화면(짧은 세로) 대응: 상점 행을 좁혀 한 화면 유지 */
+  @media (max-height:720px){
+    .shop{height:200px}
+    .tabs{height:27px;margin-top:4px}
+    .row{height:28px}
+    .row .rmain b{font-size:10px}
+    .row .rmain i{font-size:8px}
+    .row .rcost{font-size:9px;padding:2px 7px}
+    .ladder{display:none}
+    .footrow{height:15px}
+    .bchip{height:38px}
+    #bstrip{height:44px}
+  }
 </style>
 </head>
 <body>
