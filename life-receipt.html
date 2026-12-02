@@ -956,6 +956,7 @@ const ART = (function(){
         '<text x="30" y="45" font-family="Georgia,serif" font-size="24" fill="#e9f2e6" opacity=".62">A B C</text>',
         '<text x="30" y="64" font-family="\'Apple SD Gothic Neo\',sans-serif" font-size="13" fill="#e9f2e6" opacity=".5">가 나 다</text>',
         '<path d="M100 58l14-8" stroke="#e9f2e6" stroke-width="1.6" opacity=".4"/>',
+        '<g transform="translate(140 88)"><path d="M0 0l20-7-6 12-5-3-4 5z" fill="#fffdf4" stroke="#d9c39a" stroke-width="1"/><path d="M9 5l11-12" stroke="#d9c39a" stroke-width="1"/></g>',
         '<rect y="104" width="240" height="46" fill="#dcab6e"/>',
         '<rect y="104" width="240" height="5" fill="#eec48c"/>',
         '<g transform="translate(118 112)">',
@@ -1139,7 +1140,7 @@ const ART = (function(){
     render(cat, seed){
       const fn = SCENES[cat] || SCENES.school;
       const u = 'z' + (++seq);
-      return fn(u, (seed & 1) === 1);
+      return fn(u, false);
     },
     hash: hash
   };
@@ -2573,7 +2574,7 @@ document.addEventListener('visibilitychange', ()=>{
 window.__lifeReceipt = {
   get life(){ return life; }, get result(){ return lastResult; },
   savePNG, computeResult, startBirth, commit, advance,
-  catOf, BG, BGM, printReceipt
+  catOf, ART, BG, BGM, printReceipt
 };
 })();
 </script>
