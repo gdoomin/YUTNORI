@@ -7,22 +7,24 @@
   html,body{margin:0;height:100%;background:#0a0a0a;color:#0f0;font:11px/1.45 ui-monospace,Menlo,monospace;overflow:hidden}
   #wrap{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:#000}
   iframe{position:absolute;left:0;top:0;width:390px;height:844px;border:0;display:block;background:#000}
-  #frame{position:absolute;left:398px;top:0;width:300px;bottom:0;padding:8px;overflow:auto;border-left:1px solid #0f0;white-space:pre-wrap}
+  #frame{position:absolute;left:398px;top:0;width:360px;bottom:0;padding:8px;overflow:auto;border-left:1px solid #0f0;white-space:pre-wrap}
   #frame b{color:#ff0}
+  #state{color:#8ff}
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="f" src="/pinball-defense.html"></iframe></div>
+<div id="wrap"><iframe id="f" src="/pinball-defense.html?qa=1"></iframe></div>
 <div id="frame"><b>QA FRAME 390x844</b>
 errors: <span id="n">0</span>
+<span id="state">waiting…</span>
 <span id="log"></span></div>
 <script>
 (function(){
-  var f=document.getElementById('f'), logEl=document.getElementById('log'), nEl=document.getElementById('n');
+  var f=document.getElementById('f'), logEl=document.getElementById('log'), nEl=document.getElementById('n'), stEl=document.getElementById('state');
   var n=0, lines=[];
   function add(s){
     n++; nEl.textContent=n;
-    lines.push(s); if(lines.length>24) lines.shift();
+    lines.push(s); if(lines.length>20) lines.shift();
     logEl.textContent='\n'+lines.join('\n');
   }
   function hook(w){
@@ -36,6 +38,23 @@ errors: <span id="n">0</span>
     }catch(err){ add('hook fail '+err); }
   }
   f.addEventListener('load',function(){ hook(f.contentWindow); });
+  setInterval(function(){
+    try{
+      var G=f.contentWindow.__PBD;
+      if(!G){ return; }
+      var alive=0,hp=0;
+      for(var i=0;i<G.blocks.length;i++){ if(!G.blocks[i].dead){ alive++; hp+=Math.max(0,G.blocks[i].hp); } }
+      stEl.textContent='\n'+
+        'phase  : '+G.phase+'\n'+
+        'wave   : '+G.wave+'\n'+
+        'score  : '+G.score+'  lv '+G.level+'  xp '+Math.round(G.xp)+'/'+G.xpNeed+'\n'+
+        'balls  : '+G.balls.length+' (pending '+G.pending+')\n'+
+        'blocks : '+alive+'  hp '+Math.round(hp)+'\n'+
+        'turnT  : '+G.turnT.toFixed(2)+'  speed '+[1,2,3][G.speedIdx]+'\n'+
+        'skills : '+JSON.stringify(G.skills)+'\n'+
+        'fusion : '+JSON.stringify(G.fusions);
+    }catch(e){ stEl.textContent='\nread err '+e; }
+  },150);
 })();
 </script>
 </body>
