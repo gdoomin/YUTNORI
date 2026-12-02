@@ -1209,12 +1209,13 @@ function markCells(x, y, r){
   if(!c) return;
   var n = c.n;
   var cw = c.w / n, ch = c.h / n;
-  var c0 = clamp(Math.floor((x - r) / cw), 0, n - 1), c1 = clamp(Math.floor((x + r) / cw), 0, n - 1);
-  var r0 = clamp(Math.floor((y - r) / ch), 0, n - 1), r1 = clamp(Math.floor((y + r) / ch), 0, n - 1);
+  var reach = r + Math.min(cw, ch) * 0.5;
+  var c0 = clamp(Math.floor((x - reach) / cw), 0, n - 1), c1 = clamp(Math.floor((x + reach) / cw), 0, n - 1);
+  var r0 = clamp(Math.floor((y - reach) / ch), 0, n - 1), r1 = clamp(Math.floor((y + reach) / ch), 0, n - 1);
   for(var rr = r0; rr <= r1; rr++){
     for(var cc = c0; cc <= c1; cc++){
       var cx = (cc + 0.5) * cw, cy = (rr + 0.5) * ch;
-      if(Math.hypot(cx - x, cy - y) <= r) c.cells.add(rr * n + cc);
+      if(Math.hypot(cx - x, cy - y) <= reach) c.cells.add(rr * n + cc);
     }
   }
 }
