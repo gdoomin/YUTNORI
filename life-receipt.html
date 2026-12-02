@@ -1453,7 +1453,7 @@ function savePNG(){
   push({k:'hr'});
   push({k:'barcode', h:66});
   const recNow = loadRec();
-  push({k:'center', t:'당신의 '+(recNow.lives+1)+'번째 인생 · 최고 상위 '+fmtTop(recNow.best===null?r.top:Math.min(recNow.best,r.top)), f:'700 12px '+MONO, h:22, c:'#9a8a68'});
+  push({k:'center', t:'당신의 '+recNow.lives+'번째 인생 · 최고 상위 '+fmtTop(recNow.best===null?r.top:Math.min(recNow.best,r.top)), f:'700 12px '+MONO, h:22, c:'#9a8a68'});
   push({k:'center', t:'감사합니다 · 다시 오세요', f:'700 13px '+MONO, h:24, c:'#8d7c5c'});
   push({k:'center', t:'yutnori-three.vercel.app/life-receipt.html', f:'700 12px '+MONO, h:24, c:'#a2937a'});
 
@@ -1496,7 +1496,7 @@ function savePNG(){
 
   let H = 16;
   rows.forEach(row=>{ H += (row.h || 20); });
-  H += 30;
+  H += 46;
 
   cv.width = W * 2;
   cv.height = Math.round(H * 2);
