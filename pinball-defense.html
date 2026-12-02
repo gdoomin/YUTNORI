@@ -341,8 +341,8 @@ var AU = {
 var CV = $('cv');
 var CTX = CV.getContext('2d');
 var W = 390, H = 700, DPR = 1;
-var GRAV = 820, WALL_E = 0.965, BLOCK_E = 0.975;
-var BALL_R = 7, LAUNCH_SPEED = 1140, STEP = 1/120;
+var GRAV = 700, WALL_E = 0.965, BLOCK_E = 0.975;
+var BALL_R = 7, LAUNCH_SPEED = 930, STEP = 1/120;
 
 var GRID = { cols:7, mx:11, gap:5, topY:24 };
 var cellW = 47, cellH = 38;
@@ -683,6 +683,20 @@ function updateBall(b, dt){
   else if(b.x > W-b.r){ b.x = W-b.r; b.vx = -Math.abs(b.vx)*WALL_E; wallSpark(b); }
   if(b.y < b.r){ b.y = b.r; b.vy = Math.abs(b.vy)*WALL_E; }
 
+  // bottom cushion: kicks the ball back up a couple of times (pinball feel)
+  if(b.y > H - 7 - b.r && b.vy > 0){
+    if(b.cushion === undefined) b.cushion = 0;
+    if(b.cushion < 2){
+      b.cushion++;
+      b.y = H - 7 - b.r;
+      b.vy = -Math.abs(b.vy)*0.86 - 120;
+      b.vx += rnd(-90,90);
+      addRing(b.x, H-7, 34, '#8ef0ff', 2);
+      addPart(b.x, H-10, rnd(-60,60), rnd(-130,-40), 0.3, 2.6, '#8ef0ff');
+      AU.hit(3);
+    }
+  }
+
   // bumpers
   for(var i=0;i<G.bumpers.length;i++){
     var bp = G.bumpers[i];
@@ -750,7 +764,7 @@ function updateBall(b, dt){
       b.vx -= (1+BLOCK_E)*vn2*nX;
       b.vy -= (1+BLOCK_E)*vn2*nY;
       b.vx += rnd(-26,26);
-      b.vy -= 70;   // upward bias keeps the ball ricocheting in the wall
+      b.vy -= 60;   // upward bias keeps the ball ricocheting in the wall
     }
     break;
   }
@@ -1769,6 +1783,20 @@ function drawTexts(){
   CTX.restore();
 }
 
+function drawCushion(){
+  var y = H - 7;
+  CTX.save();
+  var g = CTX.createLinearGradient(0,y-16,0,y+6);
+  g.addColorStop(0,'rgba(90,230,255,0)');
+  g.addColorStop(0.65,'rgba(90,230,255,.16)');
+  g.addColorStop(1,'rgba(140,240,255,.5)');
+  CTX.fillStyle = g;
+  CTX.fillRect(0,y-16,W,22);
+  CTX.fillStyle = 'rgba(180,245,255,.85)';
+  CTX.fillRect(6,y,W-12,2.5);
+  CTX.restore();
+}
+
 function drawLauncher(){
   var a = G.aim;
   CTX.save();
@@ -1900,6 +1928,7 @@ function render(){
   drawRings();
   drawTexts();
   drawLauncher();
+  drawCushion();
   drawAim();
   drawCombo();
   CTX.restore();
