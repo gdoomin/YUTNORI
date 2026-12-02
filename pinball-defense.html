@@ -1361,7 +1361,7 @@ function update(dt){
     var lastP = b.trail[b.trail.length-1];
     if(!lastP || Math.hypot(b.x-lastP.x, b.y-lastP.y) > 3){
       b.trail.push({x:b.x,y:b.y});
-      if(b.trail.length > 9) b.trail.shift();
+      if(b.trail.length > 6) b.trail.shift();
     }
   }
 }
@@ -1598,7 +1598,7 @@ function drawBlocks(){
 
     // hit flash
     if(b.flash > 0){
-      CTX.globalAlpha = alpha*b.flash*0.85;
+      CTX.globalAlpha = alpha*b.flash*0.55;
       CTX.fillStyle = '#fff';
       rr(CTX,bx,by,bw,bh,rad);
       CTX.fill();
@@ -1692,16 +1692,23 @@ function drawBalls(){
         CTX.lineTo(tr[k].x,tr[k].y);
         CTX.strokeStyle = b.glow;
         CTX.lineCap = 'round';
-        CTX.globalAlpha = 0.08 + al*0.2;
-        CTX.lineWidth = b.r*0.62*al + 0.9;
+        CTX.globalAlpha = 0.04 + al*0.14;
+        CTX.lineWidth = b.r*0.9*al + 0.6;
         CTX.stroke();
       }
-      CTX.beginPath();
-      CTX.moveTo(tr[tr.length-1].x,tr[tr.length-1].y);
-      CTX.lineTo(b.x,b.y);
-      CTX.globalAlpha = 0.3;
-      CTX.lineWidth = b.r*0.8;
-      CTX.stroke();
+      // soft taper from the last point to the ball
+      var lp = tr[tr.length-1];
+      var seg = Math.hypot(b.x-lp.x, b.y-lp.y) || 1;
+      var steps = 3;
+      for(var s2=0;s2<steps;s2++){
+        var t0 = s2/steps, t1 = (s2+1)/steps;
+        CTX.beginPath();
+        CTX.moveTo(lp.x+(b.x-lp.x)*t0, lp.y+(b.y-lp.y)*t0);
+        CTX.lineTo(lp.x+(b.x-lp.x)*t1, lp.y+(b.y-lp.y)*t1);
+        CTX.globalAlpha = 0.12 + 0.18*t1;
+        CTX.lineWidth = b.r*(0.45 + 0.55*t1);
+        CTX.stroke();
+      }
     }
   }
   // glow orbs
@@ -1937,7 +1944,7 @@ function drawCombo(){
   CTX.fillStyle = '#ffe066';
   CTX.shadowColor = 'rgba(255,200,60,.9)';
   CTX.shadowBlur = 14;
-  CTX.fillText('COMBO ×' + G.combo, W/2, G.dangerY - 78);
+  CTX.fillText('COMBO ×' + G.combo, W/2, G.dangerY - 108);
   CTX.restore();
 }
 
