@@ -1324,15 +1324,13 @@ function renderTray(){
         for(var c = 0; c < p.w; c++){
           var cell = document.createElement('span');
           cell.className = 'pc' + (has[r + '_' + c] ? '' : ' empty');
-          if(has[r + '_' + c]){
-            cell.style.setProperty('--pc-fill', fill);
-            (function(pp, cr, cc, node){
-              node.addEventListener('pointerdown', function(e){ onPieceDown(e, pp, cr, cc); });
-            })(p, r, c, cell);
-          }
+          if(has[r + '_' + c]) cell.style.setProperty('--pc-fill', fill);
           el.appendChild(cell);
         }
       }
+      (function(pp, node){
+        node.addEventListener('pointerdown', function(e){ onPieceDown(e, pp); });
+      })(p, el);
       body.appendChild(el);
       p.el = el;
     });
@@ -1348,10 +1346,21 @@ function renderTray(){
 }
 
 var drag = null;
-function onPieceDown(e, piece, cellR, cellC){
+function onPieceDown(e, piece){
   if(S.step !== 3 || !S.puzzle || (piece && piece.done)) return;
   e.preventDefault();
   Sound.resume();
+  var el = piece.el;
+  var pc = parseFloat(getComputedStyle(el).getPropertyValue('--pc')) || 18;
+  var pr = el.getBoundingClientRect();
+  var gap = 2, piecePad = 5;
+  var col = clamp(Math.floor((e.clientX - pr.left - piecePad) / (pc + gap)), 0, piece.w - 1);
+  var row = clamp(Math.floor((e.clientY - pr.top - piecePad) / (pc + gap)), 0, piece.h - 1);
+  var cellR = piece.cells[0][0], cellC = piece.cells[0][1], bestD = 1e9;
+  for(var i = 0; i < piece.cells.length; i++){
+    var dd = Math.abs(piece.cells[i][0] - row) + Math.abs(piece.cells[i][1] - col);
+    if(dd < bestD){ bestD = dd; cellR = piece.cells[i][0]; cellC = piece.cells[i][1]; }
+  }
   var gridEl = $('gridEl');
   var gr = gridEl.getBoundingClientRect();
   var pad = 4;
@@ -1463,6 +1472,11 @@ function selectPiece(piece){
 function tapCell(r, c){
   if(S.step !== 3 || !S.selected) return;
   var p = S.selected;
+  var order = p.cells.slice().sort(function(a, b){ return (a[0] + a[1]) - (b[0] + b[1]); });
+  for(var i = 0; i < order.length; i++){
+    var ar = r - order[i][0], ac = c - order[i][1];
+    if(canPlacePiece(p, ar, ac)){ placePiece(p, ar, ac); return; }
+  }
   placePiece(p, r, c);
 }
 function placePiece(piece, row, col){
