@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>QA 390x844 — 100볼 핀볼 디펜스</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0a0a;color:#0f0;font:11px/1.45 ui-monospace,Menlo,monospace;overflow:hidden}
+  #wrap{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:#000}
+  iframe{position:absolute;left:0;top:0;width:390px;height:844px;border:0;display:block;background:#000}
+  #frame{position:absolute;left:398px;top:0;width:300px;bottom:0;padding:8px;overflow:auto;border-left:1px solid #0f0;white-space:pre-wrap}
+  #frame b{color:#ff0}
+</style>
+</head>
+<body>
+<div id="wrap"><iframe id="f" src="/pinball-defense.html"></iframe></div>
+<div id="frame"><b>QA FRAME 390x844</b>
+errors: <span id="n">0</span>
+<span id="log"></span></div>
+<script>
+(function(){
+  var f=document.getElementById('f'), logEl=document.getElementById('log'), nEl=document.getElementById('n');
+  var n=0, lines=[];
+  function add(s){
+    n++; nEl.textContent=n;
+    lines.push(s); if(lines.length>24) lines.shift();
+    logEl.textContent='\n'+lines.join('\n');
+  }
+  function hook(w){
+    try{
+      w.addEventListener('error',function(e){
+        add('ERR: '+(e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||0));
+      });
+      w.addEventListener('unhandledrejection',function(e){ add('REJ: '+e.reason); });
+      var ce=w.console.error;
+      w.console.error=function(){ add('console.error: '+[].slice.call(arguments).join(' ')); ce.apply(w.console,arguments); };
+    }catch(err){ add('hook fail '+err); }
+  }
+  f.addEventListener('load',function(){ hook(f.contentWindow); });
+})();
+</script>
+</body>
+</html>
