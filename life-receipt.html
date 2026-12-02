@@ -1469,7 +1469,12 @@ function savePNG(){
   rows.forEach(row=>{
     if(row.k === 'hl'){
       const font = '700 17px '+SANS;
-      const lines = wrapText(row.t.replace(/^(\d+세) · /,''), font, PW-42);
+      const m = row.t.match(/^(\d+세) · (.*)$/);
+      row.age = m ? m[1] : '';
+      row.body = m ? m[2] : row.t;
+      mctx.font = font;
+      row.ageW = row.age ? mctx.measureText(row.age).width + 8 : 0;
+      const lines = wrapText(row.body, font, PW - 42 - row.ageW);
       row.lines = lines; row.h = lines.length*26 + 8; row.font = font;
     }
     if(row.k === 'quote'){
@@ -1542,8 +1547,13 @@ function savePNG(){
     } else if(row.k === 'hl'){
       ctx.font = '800 16px '+MONO; ctx.fillStyle = '#a04a2c'; ctx.textAlign = 'left';
       ctx.fillText(row.no, PAD, y + 18);
+      const tx = PAD + 36;
+      if(row.age){
+        ctx.font = '900 17px '+SANS; ctx.fillStyle = '#a3371d';
+        ctx.fillText(row.age, tx, y + 18);
+      }
       ctx.font = row.font; ctx.fillStyle = '#2a2115';
-      row.lines.forEach((ln,i)=> ctx.fillText(ln, PAD+36, y + 18 + i*24));
+      row.lines.forEach((ln,i)=> ctx.fillText(ln, tx + (i === 0 ? row.ageW : 0), y + 18 + i*24));
       y += rowH;
     } else if(row.k === 'bar'){
       ctx.font = '900 16px '+SANS; ctx.fillStyle = '#3a2e1d'; ctx.textAlign = 'left';
