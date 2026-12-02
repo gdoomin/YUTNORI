@@ -1240,7 +1240,7 @@ function computeResult(){
   if(highlights.length === 0) highlights.push(life.deathAge + '세 · 아주 짧은 인생이었다.');
 
   const ending = life.alive ? endingText(st) : null;
-  const epitaph = epitaphText(st, top, life.alive);
+  const epitaph = epitaphText(st, top, life.alive, life.deathAge);
 
   return {
     country:c, tier:life.tier, trait:life.trait, gender:life.gender,
@@ -1258,7 +1258,9 @@ function endingText(st){
   if(st.p >= 55) return '평범한 어느 봄날, 조용히 눈을 감았다';
   return '아무도 모르게, 조용히 사라졌다';
 }
-function epitaphText(st, top, alive){
+function epitaphText(st, top, alive, age){
+  if(age && age < 15) return '짧았지만, 분명히 살아 있었던 사람';
+  if(age && age < 30) return '하고 싶은 게 많았던 사람';
   if(top <= 0.5) return '여기, 80억 분의 1을 이겨낸 사람이 잠들다';
   if(top <= 5) return '돈도 명예도 남겼지만, 가장 아낀 건 웃음이었다';
   if(st.m <= 10 && st.p >= 60) return '가진 건 없었지만 웃을 일은 많았다';
@@ -1296,6 +1298,11 @@ function hashOf(str){
 
 function renderReceipt(r){
   lastResult = r;
+  const rec = loadRec();
+  rec.lives += 1;
+  rec.best = rec.best === null ? r.top : Math.min(rec.best, r.top);
+  saveRec(rec);
+  updateRecLabel(rec);
   const now = new Date();
   const stamp = now.getFullYear()+'.'+
     String(now.getMonth()+1).padStart(2,'0')+'.'+
@@ -1353,15 +1360,9 @@ function renderReceipt(r){
     '<div class="p-ep">'+r.epitaph+'</div>'+
     '<div class="p-barcode">'+barchar(r)+'</div>'+
     '<div class="p-code">8 0000 0001 '+String(Math.round(r.nw)).padStart(4,'0').slice(-4)+'</div>'+
-    '<div class="p-foot">감사합니다 · 다시 오세요<br>yutnori-three.vercel.app/life-receipt.html</div>';
+    '<div class="p-foot">당신의 '+rec.lives+'번째 인생 · 최고 상위 '+fmtTop(rec.best)+'<br>'+
+    '감사합니다 · 다시 오세요<br>yutnori-three.vercel.app/life-receipt.html</div>';
   function barchar(rr){ return barcodeHTML(hashOf(rr.country.n + rr.tier + rr.epitaph + Math.round(rr.nw))); }
-
-  // lifetime record
-  const rec = loadRec();
-  rec.lives += 1;
-  rec.best = rec.best === null ? r.top : Math.min(rec.best, r.top);
-  saveRec(rec);
-  updateRecLabel(rec);
 
   el.rWrap.scrollTop = 0;
   showScreen('screen-receipt');
@@ -1449,6 +1450,8 @@ function savePNG(){
   push({k:'quote', t:r.epitaph, h:0});
   push({k:'hr'});
   push({k:'barcode', h:66});
+  const recNow = loadRec();
+  push({k:'center', t:'당신의 '+(recNow.lives+1)+'번째 인생 · 최고 상위 '+fmtTop(recNow.best===null?r.top:Math.min(recNow.best,r.top)), f:'700 12px '+MONO, h:22, c:'#9a8a68'});
   push({k:'center', t:'감사합니다 · 다시 오세요', f:'700 13px '+MONO, h:24, c:'#8d7c5c'});
   push({k:'center', t:'yutnori-three.vercel.app/life-receipt.html', f:'700 12px '+MONO, h:24, c:'#a2937a'});
 
