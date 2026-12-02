@@ -1405,11 +1405,12 @@ function drawBG(){
   CTX.restore();
 
   // top glow
-  var g = CTX.createRadialGradient(W/2,-40,10,W/2,-40,H*0.55);
-  g.addColorStop(0,'rgba(90,60,200,.35)');
+  var g = CTX.createRadialGradient(W/2,-40,10,W/2,-40,H*0.6);
+  g.addColorStop(0,'rgba(110,80,230,.42)');
+  g.addColorStop(0.45,'rgba(80,50,180,.14)');
   g.addColorStop(1,'rgba(90,60,200,0)');
   CTX.fillStyle = g;
-  CTX.fillRect(0,0,W,H*0.6);
+  CTX.fillRect(0,0,W,H*0.75);
 }
 function drawDanger(){
   var dy = G.dangerY;
@@ -1691,15 +1692,15 @@ function drawBalls(){
         CTX.lineTo(tr[k].x,tr[k].y);
         CTX.strokeStyle = b.glow;
         CTX.lineCap = 'round';
-        CTX.globalAlpha = 0.055 + al*0.16;
-        CTX.lineWidth = b.r*0.55*al + 0.8;
+        CTX.globalAlpha = 0.08 + al*0.2;
+        CTX.lineWidth = b.r*0.62*al + 0.9;
         CTX.stroke();
       }
       CTX.beginPath();
       CTX.moveTo(tr[tr.length-1].x,tr[tr.length-1].y);
       CTX.lineTo(b.x,b.y);
-      CTX.globalAlpha = 0.2;
-      CTX.lineWidth = b.r*0.7;
+      CTX.globalAlpha = 0.3;
+      CTX.lineWidth = b.r*0.8;
       CTX.stroke();
     }
   }
@@ -1719,12 +1720,19 @@ function drawBalls(){
   CTX.save();
   for(var m=0;m<G.balls.length;m++){
     var b2 = G.balls[m];
-    CTX.fillStyle = b2.mini ? '#a8ffc0' : '#ffffff';
+    var bg2 = CTX.createRadialGradient(b2.x-b2.r*0.35, b2.y-b2.r*0.4, 0.5, b2.x, b2.y, b2.r*1.06);
+    bg2.addColorStop(0,'#ffffff');
+    bg2.addColorStop(0.55, b2.mini ? '#c8ffd8' : '#e2fbff');
+    bg2.addColorStop(1, b2.glow);
+    CTX.fillStyle = bg2;
     CTX.beginPath(); CTX.arc(b2.x,b2.y,b2.r,0,Math.PI*2); CTX.fill();
-    CTX.fillStyle = 'rgba(255,255,255,.55)';
-    CTX.beginPath(); CTX.arc(b2.x-b2.r*0.3, b2.y-b2.r*0.32, b2.r*0.48,0,Math.PI*2); CTX.fill();
+    CTX.strokeStyle = hexA(b2.glow,.95);
+    CTX.lineWidth = 1.6;
+    CTX.beginPath(); CTX.arc(b2.x,b2.y,b2.r-0.4,0,Math.PI*2); CTX.stroke();
+    CTX.fillStyle = 'rgba(255,255,255,.9)';
+    CTX.beginPath(); CTX.arc(b2.x-b2.r*0.32, b2.y-b2.r*0.34, b2.r*0.34,0,Math.PI*2); CTX.fill();
     if(G.fusions.meteor && !b2.mini){
-      CTX.strokeStyle = 'rgba(255,140,60,.8)';
+      CTX.strokeStyle = 'rgba(255,140,60,.85)';
       CTX.lineWidth = 1.5;
       CTX.beginPath(); CTX.arc(b2.x,b2.y,b2.r+2.5,0,Math.PI*2); CTX.stroke();
     }
