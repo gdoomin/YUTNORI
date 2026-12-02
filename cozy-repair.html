@@ -951,7 +951,7 @@ function renderStrip(){
     label.textContent = '남은 부품';
     var remain = document.createElement('div');
     remain.className = 'remain';
-    var left = S.puzzle ? S.puzzle.pieces.length : 0;
+    var left = S.puzzle ? S.puzzle.pieces.filter(function(p){ return !p.done; }).length : 0;
     remain.innerHTML = '<b>' + left + '</b> 개 · 칸 <b>' + (S.puzzle ? (S.puzzle.targets - S.filled.size) : 0) + '</b>';
     body.appendChild(remain);
   }
@@ -1499,6 +1499,7 @@ function placePiece(piece, row, col){
     if(el){
       el.classList.add('filled');
       el.style.setProperty('--pc', fill);
+      el.setAttribute('aria-label', (row + cell[0] + 1) + '행 ' + (col + cell[1] + 1) + '열 채운 칸');
     }
   });
   Sound.place();
