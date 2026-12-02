@@ -90,7 +90,7 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .turn-txt{font-family:var(--mono);font-size:10.5px;font-weight:700;color:#b8a888;letter-spacing:.6px}
   .turn-txt b{color:#fff3d8}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .stat{position:relative;display:flex;align-items:center;gap:5px;padding:6px 8px 11px;border-radius:11px;
     background:linear-gradient(180deg,rgba(251,246,233,.09),rgba(251,246,233,.035));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.3);
@@ -103,6 +103,42 @@
   .stat.warn{box-shadow:inset 0 0 0 1.5px rgba(217,67,58,.75),0 0 16px rgba(217,67,58,.35)}
   .stat.bump{animation:bump .35s ease}
   @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* ---------- growing avatar ---------- */
+  .hud-main{display:flex;align-items:stretch;gap:7px;margin-top:7px}
+  .portrait{position:relative;flex:0 0 auto;width:84px;height:84px;border-radius:16px;
+    background:radial-gradient(130% 110% at 50% 0%,#3d3327 0%,#221b15 62%,#17120e 100%);
+    box-shadow:inset 0 0 0 1px rgba(251,246,233,.15),inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.38)}
+  .portrait::before{content:"";position:absolute;inset:-4px;border-radius:20px;pointer-events:none;z-index:0;
+    background:radial-gradient(circle at 50% 16%,var(--aura,rgba(255,209,122,.5)),transparent 68%);
+    opacity:.55;transition:opacity .4s}
+  .portrait .av-svg{position:absolute;inset:0;border-radius:16px;overflow:hidden;z-index:1}
+  .portrait .av-svg svg{display:block;width:100%;height:100%}
+  .av-head{transition:transform .24s cubic-bezier(.2,.9,.3,1);will-change:transform}
+  .av-eyes{transition:transform .09s linear}
+  .av-spark{animation:avTwinkle 2.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes avTwinkle{0%,100%{opacity:.2;transform:scale(.75)}50%{opacity:1;transform:scale(1.2)}}
+  .portrait .av-tag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:3;
+    padding:1px 8px 2px;border-radius:99px;background:linear-gradient(180deg,#ffd977,#dd9a2c);color:#3a1c00;
+    font-size:8.5px;font-weight:900;letter-spacing:.2px;white-space:nowrap;pointer-events:none;
+    box-shadow:0 1px 0 #8d5311,0 3px 8px rgba(0,0,0,.42)}
+  .av-bubble{position:absolute;left:-2px;top:calc(100% + 10px);z-index:30;max-width:170px;
+    padding:5px 10px 6px;border-radius:11px 11px 11px 3px;background:linear-gradient(180deg,#fffaf0,#f5ebd6);
+    color:#2a2115;font-size:11.5px;font-weight:900;letter-spacing:-.2px;white-space:nowrap;
+    box-shadow:0 7px 18px rgba(0,0,0,.45),inset 0 0 0 1px rgba(120,95,50,.2);
+    opacity:0;transform:translateY(-5px) scale(.88);transform-origin:left top;pointer-events:none;
+    transition:opacity .16s,transform .2s cubic-bezier(.2,1.5,.4,1)}
+  .av-bubble::before{content:"";position:absolute;left:11px;top:-4.5px;width:9px;height:9px;border-radius:1px;
+    background:#fffaf0;transform:rotate(45deg)}
+  .av-bubble.show{opacity:1;transform:none}
+  .av-bubble.bad{background:linear-gradient(180deg,#ffecea,#f8d6d2);color:#8d2b22}
+  .av-bubble.bad::before{background:#ffecea}
+  .portrait.bounce{animation:avBounce .64s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes avBounce{0%{transform:translateY(0)}22%{transform:translateY(-10px) scale(1.05)}46%{transform:translateY(1px) scale(.98)}70%{transform:translateY(-4px)}100%{transform:none}}
+  .portrait.jolt{animation:avJolt .52s ease}
+  @keyframes avJolt{0%,100%{transform:none}14%{transform:translate(-4px,1px) rotate(-2.5deg)}34%{transform:translate(4px,-1px) rotate(2.5deg)}54%{transform:translate(-3px,0) rotate(-1.5deg)}74%{transform:translate(3px,0) rotate(1deg)}}
+  .portrait.grow{animation:avGrow .85s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes avGrow{0%{transform:scale(.88)}28%{transform:scale(1.12) rotate(-3deg)}58%{transform:scale(1.02) rotate(2deg)}100%{transform:none}}
 
   .stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 16px 0}
   .card-wrap{position:relative;width:100%;max-width:356px;height:100%;max-height:486px;display:flex;align-items:center;justify-content:center}
@@ -340,9 +376,12 @@
   @media (prefers-reduced-motion: reduce){
     .card-art.shine::after,.globe .spin,.globe-orbit{animation:none}
     .paper-outer.printing{animation-duration:.3s}
+    .av-spark,.portrait.bounce,.portrait.jolt,.portrait.grow{animation:none}
   }
 
   @media (max-height:700px){
+    .portrait{width:70px;height:70px;border-radius:14px}
+    .portrait .av-tag{font-size:7.5px;padding:0 6px 1px}
     .card-text{font-size:17.5px}
     .card-art{max-width:212px;margin-bottom:10px}
     .t-receipt{font-size:48px}
@@ -426,7 +465,14 @@
         <div class="turn-txt"><b id="hud-turn">1</b>/15</div>
         <button id="mute-game" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
       </div>
-      <div class="stats" id="stats"></div>
+      <div class="hud-main">
+        <div class="portrait" id="portrait">
+          <div class="av-svg" id="av"></div>
+          <span class="av-tag" id="av-tag">아기</span>
+          <span class="av-bubble" id="av-bubble"></span>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
     </header>
 
     <main class="stage">
@@ -1147,6 +1193,217 @@ const ART = (function(){
 })();
 
 /* =========================================================
+   3.6 growing character avatar  (아기 → 어린이 → 청년 → 중년 → 노년)
+   ========================================================= */
+const AVATAR = (function(){
+  const SKIN = {
+    asia:{s:'#f4c9a2', sh:'#e4ac80', ln:'#c9885c', bl:'#ef9080'},
+    africa:{s:'#96613f', sh:'#7b4a2e', ln:'#5c3620', bl:'#b06a52'},
+    eu:{s:'#f8d8bd', sh:'#e6b796', ln:'#c99672', bl:'#f0958c'},
+    na:{s:'#eeba93', sh:'#d79e76', ln:'#b97c55', bl:'#ec9484'},
+    latam:{s:'#dfa77b', sh:'#c88c60', ln:'#a76e46', bl:'#e58f78'}
+  };
+  const HAIR = {asia:'#2b211d', africa:'#16100d', eu:'#6e4a2e', na:'#3a2a20', latam:'#241a14'};
+  const OUTFIT = [
+    {m:['#96c8e6','#6fa6ca','#fff7ea'], f:['#f4b5c3','#dd90a5','#fff7ea']},
+    {m:['#8bbd74','#69984f','#fff4d8'], f:['#eeaabc','#d4849b','#fff4d8']},
+    {m:['#4577ab','#2f5986','#eaf3fb'], f:['#ab6696','#8b4b75','#f8e7f0']},
+    {m:['#4a5260','#343b46','#f1ede3'], f:['#806c8e','#665271','#f0e8f3']},
+    {m:['#bb9c74','#9a7b51','#f7f0e2'], f:['#caaabc','#a98a9c','#f9eff5']}
+  ];
+  const GEO = [
+    {cx:60, cy:55, rx:25.5, ry:23,   bw:54, top:79},
+    {cx:60, cy:48, rx:23,   ry:24,   bw:58, top:73},
+    {cx:60, cy:46, rx:22,   ry:25,   bw:68, top:72},
+    {cx:60, cy:47, rx:23,   ry:25.5, bw:74, top:73},
+    {cx:60, cy:50, rx:22.5, ry:24.5, bw:66, top:75}
+  ];
+  const HAIRGEO = {0:[0.9,0.56], 1:[0.82,0.62], 2:[0.88,0.58], 3:[0.94,0.5], 4:[1.0,0.44]};
+  let uid = 0;
+  const r1 = n => Math.round(n*10)/10;
+
+  function build(o){
+    o = o || {};
+    const st = Math.max(0, Math.min(4, o.stage|0));
+    const female = o.gender === '여';
+    const G = GEO[st], P = SKIN[o.region] || SKIN.asia;
+    const hairD = st===4 ? '#c2bdb3' : (HAIR[o.region] || HAIR.asia);
+    const hairC = st===4 ? '#e6e2da' : hairD;
+    const out = OUTFIT[st][female?'f':'m'];
+    const cx=G.cx, cy=G.cy, rx=G.rx, ry=G.ry;
+    const u = 'a'+(++uid);
+    const mood = o.mood || 'normal';
+    const eyeY = cy + ry*0.07;
+    const eyeX = rx*0.4;
+    const mY = cy + ry*0.5;
+    const hg = HAIRGEO[st];
+    let body = '', head = '';
+
+    /* body & clothes */
+    body += `<rect x="${cx-6.5}" y="${cy+ry-10}" width="13" height="20" rx="6" fill="${P.sh}"/>`;
+    const half = G.bw/2;
+    body += `<path d="M${cx-half},121 L${cx-half},${G.top+15} Q${cx-half},${G.top+1} ${cx-13},${G.top-3} L${cx+13},${G.top-3} Q${cx+half},${G.top+1} ${cx+half},${G.top+15} L${cx+half},121 Z" fill="${out[0]}"/>`;
+    body += `<path d="M${cx+half*0.18},121 L${cx+half*0.18},${G.top} L${cx+13},${G.top-3} Q${cx+half},${G.top+1} ${cx+half},${G.top+15} L${cx+half},121 Z" fill="${out[1]}" opacity=".38"/>`;
+    if(st===0){
+      body += `<path d="M${cx-12},${G.top+1} q12,-4 24,0 l3,16 q-15,7 -30,0 z" fill="${out[2]}" stroke="rgba(150,120,80,.16)" stroke-width="1"/>`;
+      body += `<path d="M${cx-11},${G.top+9} q11,4 22,0" stroke="${out[1]}" stroke-width="1.4" fill="none" opacity=".35"/>`;
+    } else if(st===1){
+      body += `<path d="M${cx-18},${G.top-2} q2,13 1,22" stroke="#d98a45" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+      body += `<path d="M${cx+18},${G.top-2} q-2,13 -1,22" stroke="#d98a45" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+      body += `<path d="M${cx-9},${G.top-3} q9,8 18,0" fill="none" stroke="${out[2]}" stroke-width="3.2" stroke-linecap="round"/>`;
+    } else if(st===2){
+      body += `<path d="M${cx-13},${G.top-3} L${cx-2},${G.top+17} L${cx-13},${G.top+23} z" fill="${out[2]}" opacity=".92"/>`;
+      body += `<path d="M${cx+13},${G.top-3} L${cx+2},${G.top+17} L${cx+13},${G.top+23} z" fill="${out[2]}" opacity=".92"/>`;
+      body += `<path d="M${cx-2.5},${G.top-3} L${cx},${G.top+8} L${cx+2.5},${G.top-3}" fill="${P.s}" opacity=".95"/>`;
+    } else if(st===3){
+      body += `<path d="M${cx-14},${G.top-3} L${cx-2},${G.top+18} L${cx-14},${G.top+26} z" fill="${out[2]}" opacity=".92"/>`;
+      body += `<path d="M${cx+14},${G.top-3} L${cx+2},${G.top+18} L${cx+14},${G.top+26} z" fill="${out[2]}" opacity=".92"/>`;
+      if(!female) body += `<path d="M${cx},${G.top} l-3.4,6 3.4,15 3.4,-15 z" fill="#b3493c"/>`;
+      else body += `<path d="M${cx-4},${G.top} q4,5 8,0" stroke="${out[2]}" stroke-width="2.2" fill="none"/>`;
+      body += `<rect x="${cx-25}" y="${G.top+17}" width="7" height="4" rx="1" fill="${out[2]}" opacity=".9" transform="rotate(-7 ${cx-22} ${G.top+19})"/>`;
+    } else {
+      body += `<path d="M${cx-6},${G.top-3} q6,6 12,0" fill="none" stroke="${out[2]}" stroke-width="3"/>`;
+      body += `<path d="M${cx-1.5},${G.top+4} v30" stroke="${out[1]}" stroke-width="2" opacity=".6"/>`;
+      [7,15,23].forEach(k=>{ body += `<circle cx="${cx+4}" cy="${G.top+k}" r="1.7" fill="${out[2]}" stroke="${out[1]}" stroke-width=".6"/>`; });
+    }
+
+    /* head */
+    if(female){
+      head += `<path d="M${cx-rx-1},${cy-ry*0.3} q-7,${ry*0.95} -1.5,${ry*1.22} l11,0 q-5.5,${-ry*0.85} -1.5,${-ry*1.15} z" fill="${hairD}"/>`;
+      head += `<path d="M${cx+rx+1},${cy-ry*0.3} q7,${ry*0.95} 1.5,${ry*1.22} l-11,0 q5.5,${-ry*0.85} 1.5,${-ry*1.15} z" fill="${hairD}"/>`;
+    }
+    head += `<ellipse cx="${cx-rx+0.8}" cy="${cy+4}" rx="3.8" ry="5" fill="${P.s}"/><ellipse cx="${cx+rx-0.8}" cy="${cy+4}" rx="3.8" ry="5" fill="${P.s}"/>`;
+    head += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${P.s}"/>`;
+    head += `<ellipse cx="${cx}" cy="${cy+ry*0.6}" rx="${rx*0.58}" ry="${ry*0.26}" fill="${P.sh}" opacity=".14"/>`;
+
+    head += `<clipPath id="${u}c"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>`;
+    if(st===0){
+      head += `<path d="M${cx-12},${cy-ry+6} q6,-9 13,-2" fill="none" stroke="${hairC}" stroke-width="3.4" stroke-linecap="round"/>`;
+      head += `<path d="M${cx+7},${cy-ry+8} q5,-4 5,2.5" fill="none" stroke="${hairC}" stroke-width="2.8" stroke-linecap="round"/>`;
+      head += `<path d="M${cx+1},${cy-ry-1} q9,-8 9,4 q-5,-5 -4,1.5 q-2.5,-4 -5,-5.5z" fill="${hairC}"/>`;
+    } else {
+      const capOff = hg[0], capRy = hg[1];
+      const edge = cy - ry*(capOff - capRy);
+      head += `<g clip-path="url(#${u}c)">`;
+      head += `<ellipse cx="${cx}" cy="${cy-ry*capOff}" rx="${rx*1.06}" ry="${ry*capRy}" fill="${hairC}"/>`;
+      if(st<=2){
+        const br = ry*0.2;
+        const xs = st===1 ? [-rx*0.55, -rx*0.05, rx*0.45] : (st===2 ? [rx*0.15, rx*0.6] : []);
+        xs.forEach(dx=>{ head += `<circle cx="${r1(cx+dx)}" cy="${r1(edge+br*0.25)}" r="${r1(br)}" fill="${hairC}"/>`; });
+      }
+      head += `<ellipse cx="${r1(cx-rx*0.36)}" cy="${r1(cy-ry*0.76)}" rx="${r1(rx*0.3)}" ry="${r1(ry*0.09)}" fill="#fff" opacity=".14" transform="rotate(-16 ${r1(cx-rx*0.36)} ${r1(cy-ry*0.76)})"/>`;
+      if(st===3){
+        head += `<path d="M${cx-rx},${cy-ry*0.36} q${rx*0.16},${ry*0.26} ${rx*0.4},${ry*0.34}" stroke="${P.s}" stroke-width="5.5" fill="none" opacity=".95"/>`;
+        head += `<path d="M${cx+rx},${cy-ry*0.36} q-${rx*0.16},${ry*0.26} -${rx*0.4},${ry*0.34}" stroke="${P.s}" stroke-width="5.5" fill="none" opacity=".95"/>`;
+      }
+      head += `</g>`;
+      if(st===4){
+        head += `<path d="M${cx-rx+0.4},${cy-ry*0.2} q-3.5,7 -1,11 M${cx+rx-0.4},${cy-ry*0.2} q3.5,7 1,11" stroke="${hairC}" stroke-width="4.6" stroke-linecap="round" fill="none"/>`;
+      }
+    }
+
+    /* face */
+    let eyes = '';
+    const ec = '#3a2a22';
+    const brows = [];
+    [-1,1].forEach(k=>{
+      const x = cx + k*eyeX;
+      if(mood==='dizzy'){
+        eyes += `<path d="M${r1(x-3.8)},${r1(eyeY-3.8)} L${r1(x+3.8)},${r1(eyeY+3.8)} M${r1(x+3.8)},${r1(eyeY-3.8)} L${r1(x-3.8)},${r1(eyeY+3.8)}" stroke="${ec}" stroke-width="2.1" stroke-linecap="round"/>`;
+      } else if(mood==='happy'){
+        eyes += `<path d="M${r1(x-3.5)},${r1(eyeY+1.8)} q3.5,-4.8 7,0" stroke="${ec}" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;
+      } else if(mood==='tired'){
+        eyes += `<path d="M${r1(x-3.7)},${r1(eyeY-0.4)} q3.7,2.6 7.4,0" stroke="${ec}" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+        eyes += `<circle cx="${r1(x)}" cy="${r1(eyeY+1.4)}" r="1.4" fill="${ec}" opacity=".7"/>`;
+      } else {
+        eyes += `<ellipse cx="${r1(x)}" cy="${r1(eyeY)}" rx="${st===0?2.8:2.5}" ry="${st===0?3.5:3.2}" fill="${ec}"/>`;
+        eyes += `<circle cx="${r1(x-0.9)}" cy="${r1(eyeY-1.1)}" r="0.95" fill="#fff" opacity=".92"/>`;
+        if(female) eyes += `<path d="M${r1(x+2.2)},${r1(eyeY-1.7)} l2.2,-1.5" stroke="${ec}" stroke-width="1.1" stroke-linecap="round"/>`;
+      }
+      const by = eyeY - ry*0.34;
+      if(mood==='tired') brows.push(`<path d="M${r1(x-4.2)},${r1(by-1)} q4.2,2.6 8.4,0.5" stroke="${hairD}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>`);
+      else if(mood==='happy') brows.push(`<path d="M${r1(x-4.2)},${r1(by+0.6)} q4.2,-2.6 8.4,-0.2" stroke="${hairD}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>`);
+      else brows.push(`<path d="M${r1(x-4.2)},${r1(by)} q4.2,-1.9 8.4,0" stroke="${hairD}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/>`);
+    });
+
+    let mouth='';
+    if(mood==='happy') mouth = `<path d="M${r1(cx-6.5)},${r1(mY-1)} q6.5,7 13,0 q-6.5,2.4 -13,0 z" fill="#a8483c"/><path d="M${r1(cx-3.4)},${r1(mY+2.6)} q3.4,2.4 6.8,0" fill="#e8827a"/>`;
+    else if(mood==='tired') mouth = `<path d="M${r1(cx-6)},${r1(mY+0.8)} q3,-2.2 6,0 t6,0" stroke="#a9553f" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+    else if(mood==='dizzy') mouth = `<ellipse cx="${cx}" cy="${r1(mY+0.6)}" rx="2.7" ry="3.3" fill="#a8483c"/>`;
+    else mouth = `<path d="M${r1(cx-5)},${r1(mY)} q5,3.8 10,0" stroke="#a9553f" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+
+    const blushA = mood==='happy' ? 0.5 : mood==='tired' ? 0.16 : (st===0 ? 0.36 : 0.26);
+    head += `<ellipse cx="${r1(cx-eyeX*1.5)}" cy="${r1(eyeY+ry*0.24)}" rx="4.4" ry="2.5" fill="${P.bl}" opacity="${blushA}"/>`;
+    head += `<ellipse cx="${r1(cx+eyeX*1.5)}" cy="${r1(eyeY+ry*0.24)}" rx="4.4" ry="2.5" fill="${P.bl}" opacity="${blushA}"/>`;
+    head += brows.join('');
+    head += `<g class="av-eyes" style="transform-box:view-box;transform-origin:${cx}px ${r1(eyeY)}px">${eyes}</g>`;
+    head += `<path d="M${r1(cx-0.2)},${r1(cy+ry*0.28)} q2,1.8 0,2.8" stroke="${P.ln}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".6"/>`;
+    head += mouth;
+
+    if(st===3){
+      head += `<path d="M${r1(cx-rx*0.94)},${r1(cy+ry*0.12)} q-1.4,3.2 0.6,5.2 M${r1(cx+rx*0.94)},${r1(cy+ry*0.12)} q1.4,3.2 -0.6,5.2" stroke="${P.ln}" stroke-width="1" fill="none" opacity=".4"/>`;
+    }
+    if(st===4){
+      head += `<path d="M${r1(cx-rx*0.5)},${r1(cy-ry*0.4)} q${r1(rx*0.5)},-2 ${r1(rx)},0 M${r1(cx-rx*0.44)},${r1(cy-ry*0.26)} q${r1(rx*0.44)},-1.6 ${r1(rx*0.86)},0" stroke="${P.ln}" stroke-width="1.1" fill="none" opacity=".38"/>`;
+      head += `<path d="M${r1(cx-rx*0.92)},${r1(cy+ry*0.06)} q-2,3 0,5 M${r1(cx+rx*0.92)},${r1(cy+ry*0.06)} q2,3 0,5" stroke="${P.ln}" stroke-width="1" fill="none" opacity=".38"/>`;
+      head += `<path d="M${r1(cx-rx*0.58)},${r1(cy+ry*0.36)} q-3,4.5 -1,7.5 M${r1(cx+rx*0.58)},${r1(cy+ry*0.36)} q3,4.5 1,7.5" stroke="${P.ln}" stroke-width="1" fill="none" opacity=".32"/>`;
+    }
+
+    const glasses = (st===4) || (st===3 && (o.age||0) >= 52);
+    if(glasses){
+      const col = st===4 ? '#b9893f' : '#474c58';
+      const gr = st===4 ? 8 : 7;
+      head += `<g fill="rgba(255,255,255,.14)" stroke="${col}" stroke-width="${st===4?1.7:1.4}">`+
+        `<circle cx="${r1(cx-eyeX)}" cy="${r1(eyeY)}" r="${gr}"/>`+
+        `<circle cx="${r1(cx+eyeX)}" cy="${r1(eyeY)}" r="${gr}"/></g>`+
+        `<path d="M${r1(cx-eyeX+gr)},${r1(eyeY)} q${r1(eyeX-gr)},-2.4 ${r1(2*(eyeX-gr))},0" stroke="${col}" stroke-width="1.4" fill="none"/>`+
+        `<path d="M${r1(cx-eyeX-gr)},${r1(eyeY)} L${r1(cx-rx+1.5)},${r1(eyeY+1)}" stroke="${col}" stroke-width="1.3" opacity=".8"/>`+
+        `<path d="M${r1(cx+eyeX+gr)},${r1(eyeY)} L${r1(cx+rx-1.5)},${r1(eyeY+1)}" stroke="${col}" stroke-width="1.3" opacity=".8"/>`;
+    }
+
+    if(st===0 && mood!=='dizzy'){
+      head += `<g><circle cx="${cx}" cy="${r1(mY+0.5)}" r="4.2" fill="#f39ab0" stroke="#d97d96" stroke-width="1"/><circle cx="${cx}" cy="${r1(mY+0.5)}" r="1.8" fill="#fff0f5"/><path d="M${cx-5.2},${r1(mY+0.8)} q-3.2,1.6 -3,4.2" fill="none" stroke="#e08aa2" stroke-width="1.5" stroke-linecap="round"/></g>`;
+    }
+    if(o.weak){
+      head += `<g transform="translate(${r1(cx-rx*0.52)},${r1(cy+ry*0.3)}) rotate(-22)"><rect x="-7" y="-3.6" width="14" height="7.2" rx="2.4" fill="#f7dcae" stroke="#d9b47c" stroke-width=".9"/><path d="M-2.2,-3.6 v7.2 M2.2,-3.6 v7.2" stroke="#dfb887" stroke-width=".8" opacity=".8"/><circle cx="-4.4" cy="0" r=".55" fill="#d9b47c"/><circle cx="4.4" cy="0" r=".55" fill="#d9b47c"/></g>`;
+    }
+    if(mood==='tired'){
+      head += `<path d="M${r1(cx+rx*0.78)},${r1(cy-ry*0.42)} q3.6,5.2 0,7.2 q-3.6,-2 0,-7.2z" fill="#8fd6ef" stroke="#5fb4d4" stroke-width=".8"/>`;
+    }
+    if(o.rich){
+      head += `<g transform="translate(${r1(cx+rx*0.66)},${r1(cy-ry*0.86)}) rotate(14)"><path d="M-6.5,2.6 L-6.5,-4 L-3.2,-1 L0,-6.2 L3.2,-1 L6.5,-4 L6.5,2.6 z" fill="#f6c94a" stroke="#c99a2e" stroke-width=".8"/><circle cx="-6.5" cy="-4.4" r="1" fill="#fff3c4"/><circle cx="0" cy="-6.6" r="1" fill="#fff3c4"/><circle cx="6.5" cy="-4.4" r="1" fill="#fff3c4"/></g>`;
+      head += `<g class="av-spark"><path d="M${r1(cx-rx*1.12)},${r1(cy-ry*0.5)} l1,2.6 2.6,1 -2.6,1 -1,2.6 -1,-2.6 -2.6,-1 2.6,-1z" fill="#ffd979"/></g>`;
+      head += `<g class="av-spark" style="animation-delay:.8s"><path d="M${r1(cx+rx*1.05)},${r1(cy+ry*0.1)} l1,2.6 2.6,1 -2.6,1 -1,2.6 -1,-2.6 -2.6,-1 2.6,-1z" fill="#ffe7a3"/></g>`;
+      head += `<g class="av-spark" style="animation-delay:1.5s"><path d="M${r1(cx+rx*0.5)},${r1(cy-ry*1.15)} l.9,2.4 2.4,.9 -2.4,.9 -.9,2.4 -.9,-2.4 -2.4,-.9 2.4,-.9z" fill="#ffd979"/></g>`;
+    }
+
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="av-body">'+body+'</g><g class="av-head" style="transform-box:view-box;transform-origin:'+cx+'px '+(G.top+2)+'px">'+head+'</g></svg>';
+  }
+  return {build: build};
+})();
+
+const AV_STAGE = [
+  {max:6,   n:'아기'},
+  {max:18,  n:'어린이'},
+  {max:39,  n:'청년'},
+  {max:64,  n:'중년'},
+  {max:200, n:'노년'}
+];
+const AV_GROW_SAY = ['', '초등학생!', '어른이 됐다!', '중년이라니…', '어르신 등장'];
+function avatarStageOf(age){
+  for(let i=0;i<AV_STAGE.length;i++){ if(age <= AV_STAGE[i].max) return i; }
+  return AV_STAGE.length - 1;
+}
+function avatarMood(){
+  if(!life) return 'normal';
+  const s = life.stats;
+  if(s.h <= 25) return 'dizzy';
+  if(s.h < 35 || s.p < 35) return 'tired';
+  if(s.p >= 70) return 'happy';
+  return 'normal';
+}
+
+/* =========================================================
    3.5 ambient stage background
    ========================================================= */
 const BG = (function(){
@@ -1344,6 +1601,7 @@ function panner(v){
 }
 
 /* ---------- ambient BGM ---------- */
+const BGM_BOOST = 1.9;   /* iOS 스피커에서도 또렷하게: 1.6~2x */
 const BGM = {
   playing:false, timer:null, next:0, step:0, mood:0, gain:null,
   PROG:[
@@ -1398,18 +1656,18 @@ const BGM = {
     const when = Math.max(0, t0 - c.currentTime);
     const dest = this.gain || master;
     notes.forEach(n=>{
-      voice({f:mtof(n-12), type:'triangle', gain:0.019, dur:5.6, attack:1.3, when, filter:820, dest});
-      voice({f:mtof(n), type:'sine', gain:0.016, dur:5.4, attack:1.4, when, dest, detune:3});
+      voice({f:mtof(n-12), type:'triangle', gain:0.019*BGM_BOOST, dur:5.6, attack:1.3, when, filter:820, dest});
+      voice({f:mtof(n), type:'sine', gain:0.016*BGM_BOOST, dur:5.4, attack:1.4, when, dest, detune:3});
     });
-    voice({f:mtof(notes[0]-24), type:'sine', gain:0.028, dur:5.2, attack:1.0, when, dest});
+    voice({f:mtof(notes[0]-24), type:'sine', gain:0.028*BGM_BOOST, dur:5.2, attack:1.0, when, dest});
     const step = this.TEMPO[this.mood];
     const seq = [0,1,2,1,2,(notes.length-1),1,2,0,2];
     seq.forEach((idx,i)=>{
       if(Math.random() < 0.14) return;
       const n = notes[idx % notes.length] + (i % 2 ? 24 : 12);
       const at = when + 0.15 + i*step;
-      voice({f:mtof(n), type:'triangle', gain:0.026 + Math.random()*0.007, dur:0.62, attack:0.006, when:at, dest});
-      voice({f:mtof(n+12), type:'sine', gain:0.007, dur:0.34, attack:0.004, when:at, dest, detune:-4});
+      voice({f:mtof(n), type:'triangle', gain:(0.026 + Math.random()*0.007)*BGM_BOOST, dur:0.62, attack:0.006, when:at, dest});
+      voice({f:mtof(n+12), type:'sine', gain:0.007*BGM_BOOST, dur:0.34, attack:0.004, when:at, dest, detune:-4});
     });
   }
 };
@@ -1686,6 +1944,8 @@ function beginLife(b){
     stats, turn:0, age:STAGES[0].age, alive:true, used:[], choices:[],
     phase:'idle', cur:null, luck:rnd(0.78, 1.42)
   };
+  avKey = ''; avStageIdx = -1;
+  const bub = $('av-bubble'); if(bub) bub.className = 'av-bubble';
   buildStatUI();
   renderStats(false);
   showScreen('screen-game');
@@ -1723,6 +1983,7 @@ function renderStats(animate){
       if(vn){ vn.classList.remove('pop'); void vn.offsetWidth; vn.classList.add('pop'); }
     }
   });
+  renderAvatar();
 }
 
 function updateHealthFx(){
@@ -1731,6 +1992,80 @@ function updateHealthFx(){
   BG.health(low);
   heart(low);
 }
+
+/* ---------- avatar reactions ---------- */
+let avKey = '', avStageIdx = -1, avSayTimer = null;
+function avatarSay(txt, tone){
+  const b = $('av-bubble'); if(!b) return;
+  b.textContent = txt;
+  b.className = 'av-bubble show' + (tone ? ' ' + tone : '');
+  clearTimeout(avSayTimer);
+  avSayTimer = setTimeout(()=>{ b.className = 'av-bubble'; }, 1700);
+}
+function renderAvatar(){
+  if(!life || !life.stats) return;
+  const stage = avatarStageOf(life.age);
+  const mood = avatarMood();
+  const rich = life.stats.m >= 75;
+  const weak = life.stats.h <= 25;
+  const key = [stage, mood, rich?1:0, weak?1:0, life.gender, life.country.r, life.age >= 52 ? 1 : 0].join('|');
+  if(key === avKey) return;
+  const grew = avStageIdx >= 0 && stage !== avStageIdx;
+  avKey = key; avStageIdx = stage;
+  const host = $('av');
+  if(host){
+    host.innerHTML = AVATAR.build({stage, gender:life.gender, region:life.country.r, mood, rich, weak, age:life.age});
+  }
+  const tag = $('av-tag');
+  if(tag) tag.textContent = AV_STAGE[stage].n;
+  const pr = $('portrait');
+  if(pr) pr.style.setProperty('--aura', AURA[life.tier] || AURA['서민']);
+  if(grew){
+    if(pr){ pr.classList.remove('grow'); void pr.offsetWidth; pr.classList.add('grow'); }
+    avatarSay(AV_GROW_SAY[stage] || '쑥쑥!', 'good');
+  }
+}
+function avatarLook(dx){
+  const head = document.querySelector('#av .av-head');
+  const eyes = document.querySelector('#av .av-eyes');
+  if(head){
+    const a = clamp(dx * 0.05, -11, 11);
+    head.style.transition = 'none';
+    head.style.transform = 'rotate(' + (a * 0.75).toFixed(2) + 'deg) translateX(' + (a * 0.55).toFixed(2) + 'px)';
+  }
+  if(eyes){
+    eyes.style.transition = 'none';
+    eyes.style.transform = 'translateX(' + clamp(dx * 0.035, -2.4, 2.4).toFixed(2) + 'px)';
+  }
+}
+function avatarLookReset(){
+  const head = document.querySelector('#av .av-head');
+  const eyes = document.querySelector('#av .av-eyes');
+  if(head){ head.style.transition = ''; head.style.transform = ''; }
+  if(eyes){ eyes.style.transition = ''; eyes.style.transform = ''; }
+}
+function avatarReact(net){
+  const pr = $('portrait');
+  if(!pr) return;
+  pr.classList.remove('bounce','jolt'); void pr.offsetWidth;
+  if(net > 2.5){ pr.classList.add('bounce'); avatarSay(pick(['아싸!','좋았어!','이야~','완전 좋아']), 'good'); }
+  else if(net > 0.3){ pr.classList.add('bounce'); avatarSay(pick(['좋아','음~ 좋은데','오케이','나이스']), 'good'); }
+  else if(net < -2.5){ pr.classList.add('jolt'); avatarSay(pick(['헉...','으악!','아이고…','말도 안 돼']), 'bad'); }
+  else if(net < -0.3){ pr.classList.add('jolt'); avatarSay(pick(['휴...','으음…','글쎄']), 'bad'); }
+  else avatarSay(pick(['음...','그럭저럭','글쎄?']), '');
+}
+(function blinkLoop(){
+  setTimeout(function(){
+    if(life && life.alive && avatarMood() === 'normal'){
+      const eyes = document.querySelector('#av .av-eyes');
+      if(eyes){
+        eyes.style.transform = 'scaleY(.12)';
+        setTimeout(function(){ if(eyes) eyes.style.transform = ''; }, 130);
+      }
+    }
+    blinkLoop();
+  }, 2600 + Math.random()*2800);
+})();
 
 /* =========================================================
    7. event selection
@@ -1771,6 +2106,7 @@ function renderCard(){
   el.hudStage.textContent = st.name;
   el.hudTurn.textContent = (life.turn + 1);
   el.cardAge.textContent = st.age + '세 · ' + st.name;
+  renderAvatar();
 
   const cat = catOf(life.cur);
   el.cardArt.innerHTML = ART.render(cat, ART.hash(life.cur.id + ':' + cat)) +
@@ -1846,6 +2182,7 @@ function onMove(e){
     el.stampR.style.transform = 'translateY(-50%) rotate(12deg) scale('+(0.82+0.18*p)+')';
     el.stampL.style.opacity = '0';
   } else hideStamps();
+  avatarLook(drag.dx);
 }
 function onUp(e){
   if(!drag) return;
@@ -1854,6 +2191,7 @@ function onUp(e){
   const v = dx / dt;
   el.card.classList.remove('dragging');
   drag = null;
+  avatarLookReset();
   if(Math.abs(dx) > SWIPE_PX || Math.abs(v) > 0.5){
     commit(dx > 0 ? 'R' : 'L');
   } else {
@@ -1906,6 +2244,7 @@ function commit(dir){
   setTimeout(()=>{
     renderStats(true);
     showResult(choice, fx, before);
+    avatarReact(net);
     if(net > 0.5){ sfx('sparkle'); if(fx.m > 0) setTimeout(()=>sfx('coin'), 130); }
     else if(net < -0.5){ sfx('thud'); shakeScreen(); }
     else if(fx.m > 0) sfx('coin', 0);
@@ -2558,23 +2897,43 @@ syncMute();
 updateRecLabel(loadRec());
 BG.set('title');
 
-/* music starts on the first real tap, never before */
-let firstTap = false;
-document.addEventListener('pointerdown', function(){
-  if(firstTap) return;
-  firstTap = true;
-  ac();
-  if(!muted) BGM.start();
-}, {passive:true});
-document.addEventListener('visibilitychange', ()=>{
+/* music starts on the first real tap, never before — iOS needs touchstart/touchend/click */
+let firstTap = false, unlockedOnce = false, unlockHits = 0;
+function unlockAudio(){
+  const c = ac();
+  if(c){
+    try{
+      if(c.state === 'suspended') c.resume().catch(function(){});
+      if(!unlockedOnce){
+        const buf = c.createBuffer(1, 1, Math.max(1, c.sampleRate || 44100));
+        const src = c.createBufferSource();
+        src.buffer = buf; src.connect(c.destination); src.start(0);
+        unlockedOnce = true;
+      }
+    }catch(e){}
+    unlockHits++;
+  }
+  if(muted) return;
+  const inPlay = document.getElementById('screen-game').classList.contains('active') ||
+                 document.getElementById('screen-receipt').classList.contains('active');
+  if(!firstTap){ firstTap = true; BGM.start(); }
+  else if(inPlay && !BGM.playing) BGM.start();
+}
+['touchstart','touchend','pointerdown','click'].forEach(function(ev){
+  document.addEventListener(ev, unlockAudio, {passive:true});
+});
+document.addEventListener('keydown', unlockAudio);
+document.addEventListener('visibilitychange', function(){
   if(document.hidden){ BGM.pause(); }
-  else if(!muted && (document.getElementById('screen-game').classList.contains('active') || document.getElementById('screen-receipt').classList.contains('active'))){ BGM.start(); }
+  else { ac(); if(!muted) BGM.start(); }
 });
 
 window.__lifeReceipt = {
   get life(){ return life; }, get result(){ return lastResult; },
   savePNG, computeResult, startBirth, commit, advance,
-  catOf, ART, BG, BGM, printReceipt
+  catOf, ART, BG, BGM, printReceipt,
+  AVATAR, renderAvatar, avatarSay, avatarMood, avatarStageOf,
+  get audio(){ return { ctx: actx, master, unlockedOnce, firstTap, boost: BGM_BOOST, state: actx ? actx.state : 'none', gain: BGM.gain ? BGM.gain.gain.value : null, playing: BGM.playing }; }
 };
 })();
 </script>
