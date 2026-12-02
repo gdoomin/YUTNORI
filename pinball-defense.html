@@ -2564,7 +2564,7 @@ function boot(){
 boot();
 
 // dev/QA hook: open with ?qa in the URL to inspect live state
-if(/[?&]qa/.test(location.search)){ window.__PBD = G; }
+if(/[?&]qa/.test(location.search)){ window.__PBD = G; window.__PBD_AU = AU; window.__PBD_BGM = BGM; }
 
 })();
 </script>
