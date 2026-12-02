@@ -568,7 +568,7 @@ function spawnWave(n){
   G.blocks.length = 0;
   var rows = clamp(2 + Math.ceil(n/2), 3, 7);
   var isBoss = (n % 5 === 0);
-  var base = 1 + Math.floor((n-1)*0.58);
+  var base = 1 + Math.floor((n-1)*0.9);
   var cells = [];
   for(var r=0;r<rows;r++) for(var c=0;c<GRID.cols;c++) cells.push([r,c]);
   var bossSet = {};
@@ -589,7 +589,7 @@ function spawnWave(n){
     var by = GRID.topY;
     var bw = cellW*2 + GRID.gap;
     var bh = cellH*2 + GRID.gap;
-    var bhp = Math.round((base+2)*6 + n*4);
+    var bhp = Math.round((base+2)*9 + n*8);
     G.blocks.push(mkBlock(bx,by,bw,bh,bhp,'boss',0,99));
   }
   G.descend = Math.min(16, 3.6 + n*0.72);
@@ -1558,10 +1558,17 @@ function drawBlocks(){
       CTX.lineWidth = 2;
       rr(CTX,bx+1.5,by+1.5,bw-3,bh-3,rad);
       CTX.stroke();
-      CTX.font = '900 ' + Math.round(Math.min(bw*0.1,12)) + 'px -apple-system,system-ui,sans-serif';
+      // little crown
+      var kx = bx+11, ky = by+11;
+      CTX.fillStyle = '#ffd166';
+      CTX.beginPath();
+      CTX.moveTo(kx-6, ky+4.5); CTX.lineTo(kx-6, ky-3); CTX.lineTo(kx-2.4, ky+0.4);
+      CTX.lineTo(kx, ky-5.5); CTX.lineTo(kx+2.4, ky+0.4); CTX.lineTo(kx+6, ky-3);
+      CTX.lineTo(kx+6, ky+4.5); CTX.closePath(); CTX.fill();
+      CTX.font = '900 ' + Math.round(Math.min(bw*0.085,11)) + 'px -apple-system,system-ui,sans-serif';
       CTX.textAlign = 'left'; CTX.textBaseline = 'top';
       CTX.fillStyle = 'rgba(255,240,190,.95)';
-      CTX.fillText('👑 BOSS', bx+6, by+5);
+      CTX.fillText('BOSS', bx+21, by+5);
       // hp bar
       var pw = bw-12, php = 4;
       CTX.fillStyle = 'rgba(0,0,0,.5)';
