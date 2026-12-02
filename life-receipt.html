@@ -200,27 +200,27 @@
 
   /* ---------- receipt ---------- */
   #screen-receipt{background:radial-gradient(90% 50% at 50% 0%,#2a241b 0%,#100d0a 70%)}
-  .r-wrap{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 8px;
+  .r-wrap{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 4px;
     scrollbar-width:none}
   .r-wrap::-webkit-scrollbar{display:none}
   .paper-outer{position:relative;max-width:352px;margin:0 auto;filter:drop-shadow(0 24px 34px rgba(0,0,0,.55))}
-  .paper{position:relative;background:var(--paper);color:#20190f;padding:11px 16px 9px;
+  .paper{position:relative;background:var(--paper);color:#20190f;padding:9px 15px 7px;
     font-family:var(--mono)}
   @keyframes printUp{0%{transform:translateY(26px);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
   .p-h1{text-align:center;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-    font-size:23px;font-weight:900;letter-spacing:.14em;margin:0 0 2px;color:#151009}
-  .p-sub{text-align:center;font-size:8px;letter-spacing:.24em;color:#8d7c5c;font-weight:700;margin-bottom:6px}
-  .p-hr{border-top:1px dashed #b9a982;margin:6px 0}
+    font-size:21px;font-weight:900;letter-spacing:.14em;margin:0;color:#151009}
+  .p-sub{text-align:center;font-size:8px;letter-spacing:.24em;color:#8d7c5c;font-weight:700;margin-bottom:4px}
+  .p-hr{border-top:1px dashed #b9a982;margin:4.5px 0}
   .p-hr.solid{border-top:1px solid #b9a982}
-  .p-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:10.5px;line-height:1.45;padding:.5px 0}
+  .p-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:10px;line-height:1.4;padding:.5px 0}
   .p-row .k{color:#7d6c4e;font-weight:700;letter-spacing:.04em;flex:0 0 auto}
   .p-row .v{text-align:right;font-weight:800;color:#1c160d;word-break:keep-all}
   .p-row.big .v{font-size:13.5px;letter-spacing:-.02em}
-  .p-label{font-size:8.5px;letter-spacing:.22em;color:#93815f;font-weight:800;margin:1px 0 4px}
-  .p-hl{display:flex;gap:6px;font-size:10px;line-height:1.4;color:#2a2115;margin-bottom:2px}
+  .p-label{font-size:8.5px;letter-spacing:.22em;color:#93815f;font-weight:800;margin:0 0 3px}
+  .p-hl{display:flex;gap:6px;font-size:10px;line-height:1.35;color:#2a2115;margin-bottom:1px}
   .p-hl .no{flex:0 0 auto;font-weight:800;color:#a04a2c}
   .p-hl .tx{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:700;letter-spacing:-.01em;word-break:keep-all}
-  .p-stat{display:grid;grid-template-columns:50px 1fr 26px;align-items:center;gap:6px;font-size:10px;margin:3.5px 0}
+  .p-stat{display:grid;grid-template-columns:50px 1fr 26px;align-items:center;gap:6px;font-size:10px;margin:2.5px 0}
   .p-stat .sn{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;color:#3a2e1d;font-size:10px}
   .p-stat .sb{height:6px;border-radius:2px;background:#e3d7b9;overflow:hidden;position:relative}
   .p-stat .sb i{display:block;height:100%;border-radius:2px}
@@ -228,14 +228,14 @@
   .p-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px;font-size:10.5px}
   .p-total b{font-size:15px;letter-spacing:-.03em}
   .p-usa{text-align:right;font-size:9.5px;color:#7d6c4e;margin-top:0}
-  .p-rank{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 1px}
+  .p-rank{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0}
   .p-rank .pc{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:18px;font-weight:900;color:#a3371d;letter-spacing:-.03em}
   .p-badge{display:inline-block;padding:3px 10px;border-radius:99px;border:1.5px solid #a3371d;color:#8f2f18;
     font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:10.5px;font-weight:900;letter-spacing:.02em}
   .p-ep{margin-top:2px;text-align:center;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
     font-size:12px;font-weight:800;line-height:1.4;color:#241b10;word-break:keep-all}
   .p-ep:before,.p-ep:after{content:'"';color:#b09a72}
-  .p-barcode{display:flex;align-items:flex-end;justify-content:center;gap:1.6px;height:30px;margin:6px 0 3px}
+  .p-barcode{display:flex;align-items:flex-end;justify-content:center;gap:1.6px;height:26px;margin:5px 0 2px}
   .p-barcode i{display:block;background:#1c160d;border-radius:.5px}
   .p-code{text-align:center;font-size:8px;letter-spacing:.18em;color:#6e5e43;margin-bottom:2px}
   .p-foot{text-align:center;font-size:8px;letter-spacing:.14em;color:#8d7c5c;line-height:1.5}
@@ -313,7 +313,7 @@
 
   /* ---------- receipt printer ---------- */
   #screen-receipt{background:radial-gradient(90% 50% at 50% 0%,#2a241b 0%,#100d0a 70%)}
-  .printer{position:relative;width:100%;max-width:352px;height:46px;margin:0 auto -3px;z-index:5}
+  .printer{position:relative;width:100%;max-width:352px;height:40px;margin:0 auto -3px;z-index:5}
   .printer .pbody{position:absolute;inset:0;border-radius:17px 17px 8px 8px;
     background:linear-gradient(180deg,#4d4439 0%,#2b251e 46%,#141110 100%);
     box-shadow:0 14px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -3px 6px rgba(0,0,0,.85)}
@@ -328,7 +328,7 @@
   .printer .pled{position:absolute;right:13px;top:10px;width:6px;height:6px;border-radius:50%;background:#4b3a2a;
     box-shadow:0 0 0 1px rgba(0,0,0,.6);transition:background .2s,box-shadow .2s}
   .printer.feeding .pled{background:#68e08a;box-shadow:0 0 10px #68e08a}
-  .printer .pbrand{position:absolute;left:16px;bottom:11px;font-family:var(--mono);font-size:6.5px;letter-spacing:1.6px;color:#6d6151}
+  .printer .pbrand{position:absolute;left:17px;top:2px;font-family:var(--mono);font-size:6px;letter-spacing:1.5px;color:#7d7160}
   .paper-outer.printing{animation:paperFeed 1.55s steps(30,end) both}
   @keyframes paperFeed{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
   .paper-outer.printing .paper{animation:feedJitter .1s steps(2,end) infinite}
