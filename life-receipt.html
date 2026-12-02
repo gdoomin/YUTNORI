@@ -66,8 +66,8 @@
     font-size:9.5px;letter-spacing:1.4px;color:#8b7d63;border-bottom:1px dashed #c9bda3;padding-bottom:7px;margin-bottom:9px}
   .slot-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dotted #d8cdb4}
   .slot-row:last-child{border-bottom:0}
-  .slot-k{flex:0 0 62px;font-size:11px;font-weight:900;color:#8a7a5c;letter-spacing:.3px}
-  .slot-v{flex:1 1 auto;min-width:0;text-align:right;font-size:16px;font-weight:900;letter-spacing:-.3px;
+  .slot-k{flex:0 0 54px;font-size:11px;font-weight:900;color:#8a7a5c;letter-spacing:.3px}
+  .slot-v{flex:1 1 auto;min-width:0;text-align:right;font-size:15px;font-weight:900;letter-spacing:-.3px;
     color:#241d13;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .12s}
   .slot-v.rolling{filter:blur(2.4px);opacity:.62}
   .slot-v.lock{animation:lockpop .42s cubic-bezier(.2,1.4,.4,1)}
@@ -375,7 +375,7 @@ const COUNTRIES = [
   {n:'파키스탄',   f:'🇵🇰', r:'asia',  gdp:6600,  w:6.4},
   {n:'인도네시아', f:'🇮🇩', r:'asia',  gdp:15000, w:4.4},
   {n:'에티오피아', f:'🇪🇹', r:'africa',gdp:3800,  w:4.1},
-  {n:'콩고민주공화국', f:'🇨🇩', r:'africa', gdp:1500, w:4.0},
+  {n:'콩고',       f:'🇨🇩', r:'africa',gdp:1500, w:4.0},
   {n:'미국',       f:'🇺🇸', r:'na',    gdp:82000, w:3.6},
   {n:'방글라데시', f:'🇧🇩', r:'asia',  gdp:9700,  w:3.5},
   {n:'브라질',     f:'🇧🇷', r:'latam', gdp:20000, w:2.6},
@@ -396,9 +396,9 @@ const COUNTRIES = [
 ];
 const TIERS = ['극빈','서민','중산층','금수저'];
 const TIER_DESC = {
-  '극빈':'하루 벌어 하루 먹는 집',
-  '서민':'평범한 월급쟁이 집',
-  '중산층':'안정된 중산층 가정',
+  '극빈':'하루 벌어 하루',
+  '서민':'평범한 월급쟁이',
+  '중산층':'안정된 중산층',
   '금수저':'자산가 집안'
 };
 function tierWeights(c){
@@ -885,7 +885,7 @@ async function startBirth(){
   setTimeout(()=>{ el.slotTrait.classList.add('lock'); sfx('coin'); }, 260);
 
   setTimeout(()=>{
-    ['slotCountry','tier','trait'].forEach(k=>el['slot'+k[0].toUpperCase()+k.slice(1)].classList.remove('lock'));
+    [el.slotCountry, el.slotTier, el.slotTrait].forEach(n=>n.classList.remove('lock'));
     el.btnBirth.disabled = false;
     el.btnBirth.textContent = '태어나기';
     beginLife(b);
