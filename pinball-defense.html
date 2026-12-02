@@ -224,114 +224,525 @@ function rr(ctx,x,y,w,h,r){
 }
 
 /* =====================================================================
-   1. audio (procedural Web Audio)
+   1. audio — master bus (compressor) + procedural BGM + layered SFX
    ===================================================================== */
 var AU = {
-  ctx:null, master:null, muted:false, _noise:null, _lastAim:0,
+  ctx:null, comp:null, master:null, sfx:null, mus:null,
+  bassG:null, padG:null, arpG:null, drumG:null, delay:null,
+  muted:false, _noise:null, _silent:null, _lastAim:0, _lastUnlock:0,
+  _hitTok:8, _hitTokAt:0,
+
+  /* ---------- graph ---------- */
   init:function(){
     if(this.ctx) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
+    var c = null;
+    try{ c = new AC({ latencyHint:'interactive' }); }
+    catch(e){ try{ c = new AC(); }catch(e2){ c = null; } }
+    if(!c) return;
     try{
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.55;
-      this.master.connect(this.ctx.destination);
+      /* BGM + SFX -> DynamicsCompressor -> master gain -> speakers
+         so dozens of simultaneous hits stay punchy instead of clipping */
+      var comp = c.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.knee.value = 16;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.22;
+      var master = c.createGain();
+      master.gain.value = this.muted ? 0 : 0.9;
+      comp.connect(master);
+      master.connect(c.destination);
+
+      var sfx = c.createGain(); sfx.gain.value = 1.0; sfx.connect(comp);
+      var mus = c.createGain(); mus.gain.value = 0.55; mus.connect(comp);
+      var bassG = c.createGain(); bassG.gain.value = 0.6; bassG.connect(mus);
+      var padG  = c.createGain(); padG.gain.value  = 0.5; padG.connect(mus);
+      var arpG  = c.createGain(); arpG.gain.value  = 0.85; arpG.connect(mus);
+      var drumG = c.createGain(); drumG.gain.value = 0.5; drumG.connect(mus);
+
+      /* echo tail that makes the arpeggio sparkle */
+      var dl = c.createDelay(0.7); dl.delayTime.value = 0.24;
+      var fb = c.createGain(); fb.gain.value = 0.26;
+      var wet = c.createGain(); wet.gain.value = 0.45;
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      arpG.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(mus);
+
+      this.ctx = c; this.comp = comp; this.master = master;
+      this.sfx = sfx; this.mus = mus;
+      this.bassG = bassG; this.padG = padG; this.arpG = arpG; this.drumG = drumG;
+      this.delay = dl;
+
+      c.onstatechange = function(){
+        if(c.state === 'running'){ BGM.nextTime = 0; }
+      };
     }catch(e){ this.ctx = null; }
   },
-  on:function(){
+
+  /* ---------- iOS Safari unlock ---------- */
+  unlock:function(){
     this.init();
-    if(this.ctx && this.ctx.state !== 'running' && this.ctx.resume) this.ctx.resume().catch(function(){});
+    var c = this.ctx;
+    if(!c) return;
+    var now = this._now();
+    if(now - this._lastUnlock > 80){
+      this._lastUnlock = now;
+      try{
+        // a 1-sample silent buffer played inside the gesture flips iOS to "running"
+        if(!this._silent) this._silent = c.createBuffer(1, 1, c.sampleRate || 44100);
+        var s = c.createBufferSource();
+        s.buffer = this._silent;
+        s.connect(c.destination);
+        s.start(0);
+      }catch(e){}
+    }
+    if(c.state !== 'running' && c.resume){
+      try{ c.resume(); }catch(e){}
+    }
+    this.startBGM();
+  },
+  on:function(){ this.unlock(); },
+  resume:function(){
+    var c = this.ctx;
+    if(!c || this.muted) return;
+    if(c.state !== 'running' && c.resume){ try{ c.resume(); }catch(e){} }
+  },
+  startBGM:function(){
+    if(!this.ctx) return;
+    BGM.play();
+  },
+  setMuted:function(m){
+    this.muted = !!m;
+    var c = this.ctx;
+    if(!c || !this.master) return;
+    var t = c.currentTime, g = this.master.gain;
+    try{ g.cancelScheduledValues(t); }catch(e){}
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(m ? 0 : 0.9, t + 0.09);
+  },
+  musLevel:function(v){
+    var c = this.ctx;
+    if(!c || !this.mus) return;
+    var t = c.currentTime, g = this.mus.gain;
+    try{ g.cancelScheduledValues(t); }catch(e){}
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(v, t + 0.7);
+  },
+  setMood:function(m){
+    BGM.mood = m;
+    BGM.updateTempo();
+    this.musLevel(m === 'soft' ? 0.3 : 0.55);
+  },
+  setIntensity:function(v){
+    BGM.tlev = v;
+    BGM.updateTempo();
+  },
+
+  /* ---------- primitives ---------- */
+  _now:function(){
+    return (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  },
+  mtof:function(m){ return 440 * Math.pow(2, (m - 69) / 12); },
+  _noiseBuf:function(){
+    if(this._noise) return this._noise;
+    var c = this.ctx, sr = c.sampleRate, len = Math.floor(sr * 1.2);
+    var buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+    this._noise = buf;
+    return buf;
+  },
+  _tone:function(t0,freq,dur,type,vol,slide,dest){
+    var c = this.ctx;
+    if(!c || !isFinite(freq) || !isFinite(dur)) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(Math.max(20, freq), t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(24, freq*slide), t0+dur);
+    var atk = Math.min(0.014, dur*0.35);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0004, vol), t0+atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g);
+    g.connect(dest || this.sfx);
+    o.start(t0); o.stop(t0+dur+0.04);
+  },
+  _nz:function(t0,dur,vol,freq,q,type,slide,dest){
+    var c = this.ctx;
+    if(!c) return;
+    var src = c.createBufferSource();
+    src.buffer = this._noiseBuf();
+    src.loop = true;
+    var f = c.createBiquadFilter();
+    f.type = type || 'bandpass';
+    f.frequency.setValueAtTime(Math.max(40, freq), t0);
+    if(slide) f.frequency.exponentialRampToValueAtTime(Math.max(60, freq*slide), t0+dur);
+    f.Q.value = q || 1;
+    var g = c.createGain();
+    g.gain.setValueAtTime(Math.min(0.9, vol), t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    src.connect(f); f.connect(g);
+    g.connect(dest || this.sfx);
+    src.start(t0); src.stop(t0+dur+0.03);
   },
   tone:function(freq,dur,type,vol,slide,delay){
     if(!this.ctx || this.muted) return;
-    var t0 = this.ctx.currentTime + (delay||0);
-    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0);
-    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(24, freq*slide), t0+dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol), t0+0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
-    o.connect(g); g.connect(this.master);
-    o.start(t0); o.stop(t0+dur+0.03);
+    this._tone(this.ctx.currentTime + (delay||0), freq, dur, type, vol, slide, this.sfx);
   },
   noise:function(dur,vol,freq,q,type,slide){
     if(!this.ctx || this.muted) return;
-    var self = this;
-    if(!this._noise){
-      var sr = this.ctx.sampleRate, len = Math.floor(sr*0.6);
-      var buf = this.ctx.createBuffer(1, len, sr);
-      var d = buf.getChannelData(0);
-      for(var i=0;i<len;i++) d[i] = (Math.random()*2-1);
-      this._noise = buf;
-    }
-    var t0 = this.ctx.currentTime;
-    var src = this.ctx.createBufferSource();
-    src.buffer = this._noise;
-    src.loop = true;
-    var f = this.ctx.createBiquadFilter();
-    f.type = type || 'bandpass';
-    f.frequency.setValueAtTime(freq, t0);
-    if(slide) f.frequency.exponentialRampToValueAtTime(Math.max(60,freq*slide), t0+dur);
-    f.Q.value = q || 1;
-    var g = this.ctx.createGain();
-    g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
-    src.connect(f); f.connect(g); g.connect(this.master);
-    src.start(t0); src.stop(t0+dur+0.02);
+    this._nz(this.ctx.currentTime, dur, vol, freq, q, type, slide, this.sfx);
   },
+  _gate:function(key,gap){
+    var c = this.ctx;
+    if(!c) return false;
+    var k = '_g_' + key, now = c.currentTime;
+    if(this[k] !== undefined && now - this[k] < gap) return false;
+    this[k] = now;
+    return true;
+  },
+
+  /* ---------- sfx ---------- */
   aim:function(){
-    var t = performance.now();
+    if(!this.ctx || this.muted) return;
+    var t = this._now();
     if(t - this._lastAim < 55) return;
     this._lastAim = t;
-    this.tone(1500,0.028,'square',0.028,0.75);
+    var n = this.ctx.currentTime;
+    this._tone(n, 1760, 0.02, 'sine', 0.02, 1);
+    this._nz(n, 0.012, 0.012, 5200, 1.2, 'highpass', 1);
   },
   launch:function(){
-    this.noise(0.2,0.16,800,1.4,'bandpass',2.6);
-    this.tone(430,0.16,'triangle',0.11,0.45);
+    if(!this.ctx || this.muted) return;
+    var t = this.ctx.currentTime;
+    this._nz(t, 0.22, 0.15, 700, 1.2, 'bandpass', 3.2);
+    this._tone(t, 480, 0.19, 'triangle', 0.09, 0.4);
+    this._tone(t, 176, 0.16, 'sine', 0.12, 0.62);
+    this._tone(t, 2500, 0.045, 'square', 0.028, 0.9);
   },
+  /* brick hit: pentatonic ladder + harmonic pluck + transient click,
+     density-governed so 100 balls sound like music, not mud */
   hit:function(combo){
-    var f = Math.min(1900, 470*Math.pow(1.0435, Math.min(combo,28)));
-    this.tone(f,0.055,'triangle',0.075,1.02);
+    if(!this.ctx || this.muted) return;
+    var c = this.ctx, t = c.currentTime;
+    if(!this._hitTokAt){ this._hitTokAt = t; this._hitTok = 7; }
+    this._hitTok = Math.min(9, this._hitTok + Math.max(0, t - this._hitTokAt) * 22);
+    this._hitTokAt = t;
+    if(this._hitTok < 1) return;
+    this._hitTok -= 1;
+
+    var PENT = [0,3,5,7,10];
+    var i = Math.max(0, Math.min(27, (combo|0) - 1));
+    var semis = PENT[i % 5] + 12 * Math.min(2, Math.floor(i / 5));
+    var f = 261.63 * Math.pow(2, semis / 12);
+    var lift = 1 + Math.min(0.55, i * 0.02);
+
+    this._nz(t, 0.012, 0.02, 4200, 1.4, 'highpass', 1);
+    this._tone(t, f, 0.085, 'triangle', 0.055, 1.02);
+    this._tone(t, f*2, 0.05, 'sine', 0.018 * lift, 1);
+    this._tone(t, f*0.5, 0.07, 'sine', 0.028, 1);
   },
   brk:function(big){
-    this.noise(big?0.42:0.15, big?0.3:0.14, big?520:950, 1, 'bandpass', 0.45);
-    if(big) this.tone(220,0.3,'sine',0.14,0.3);
+    if(!this.ctx || this.muted) return;
+    if(!this._gate('brk', 0.04)) return;
+    var t = this.ctx.currentTime;
+    if(big){
+      this._nz(t, 0.5, 0.26, 480, 0.8, 'bandpass', 0.32);
+      this._nz(t, 0.2, 0.13, 2800, 1.2, 'highpass', 0.6);
+      this._tone(t, 190, 0.45, 'sine', 0.19, 0.28);
+      this._tone(t, 88, 0.55, 'triangle', 0.13, 0.42);
+    }else{
+      this._nz(t, 0.13, 0.12, 1050, 1.1, 'bandpass', 0.5);
+      this._nz(t, 0.05, 0.05, 4300, 1.3, 'highpass', 1);
+      this._tone(t, 620, 0.09, 'triangle', 0.05, 0.55);
+    }
   },
-  bumper:function(){
-    this.tone(880,0.09,'triangle',0.13,1);
-    this.tone(1320,0.11,'sine',0.09,1,0.012);
+  /* bumper: bright metallic ding + springy boing (⚡ energy / ×2 split / 💰 coin) */
+  bumper:function(kind){
+    if(!this.ctx || this.muted) return;
+    var c = this.ctx, t = c.currentTime;
+    var base = kind === 'coin' ? 1046.5 : (kind === 'split' ? 830.6 : 932.3);
+    this._tone(t, base, 0.3, 'sine', 0.07, 1);
+    this._tone(t, base*2.76, 0.16, 'sine', 0.032, 1);
+    this._tone(t, base*5.4, 0.08, 'sine', 0.014, 1);
+    this._nz(t, 0.03, 0.028, base*3, 3, 'bandpass', 1);
+
+    var o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    var lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(base*0.34, t);
+    o.frequency.exponentialRampToValueAtTime(base*0.6, t+0.045);
+    o.frequency.exponentialRampToValueAtTime(base*0.27, t+0.17);
+    lfo.type = 'sine'; lfo.frequency.value = 26; lg.gain.value = base*0.05;
+    lfo.connect(lg); lg.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 2600;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.065, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.2);
+    o.connect(f); f.connect(g); g.connect(this.sfx);
+    o.start(t); o.stop(t+0.22);
+    lfo.start(t); lfo.stop(t+0.22);
   },
+  /* electric crackle for chain lightning */
   zap:function(){
-    this.noise(0.11,0.09,3400,0.9,'highpass',0.85);
-    this.tone(1700,0.08,'sawtooth',0.045,0.35);
+    if(!this.ctx || this.muted) return;
+    var c = this.ctx, t = c.currentTime;
+    for(var i=0;i<3;i++){
+      var tt = t + i*0.026 + Math.random()*0.012;
+      this._nz(tt, 0.045 + Math.random()*0.04, 0.055, 3600 + Math.random()*1500, 6, 'bandpass', 0.6);
+    }
+    this._tone(t, 2400, 0.1, 'sawtooth', 0.032, 0.18);
+    this._tone(t, 1150, 0.14, 'square', 0.022, 0.32);
   },
+  /* deep sub-bass punch + noise burst */
   boom:function(){
-    this.noise(0.34,0.24,430,0.7,'lowpass',0.45);
-    this.tone(155,0.28,'sine',0.15,0.24);
+    if(!this.ctx || this.muted) return;
+    if(!this._gate('boom', 0.06)) return;
+    var t = this.ctx.currentTime;
+    this._tone(t, 64, 0.55, 'sine', 0.3, 0.52);
+    this._tone(t, 122, 0.3, 'triangle', 0.11, 0.5);
+    this._nz(t, 0.38, 0.19, 900, 0.7, 'lowpass', 0.25);
+    this._nz(t, 0.07, 0.08, 3200, 1, 'highpass', 0.5);
+  },
+  /* sci-fi hum for a black hole opening */
+  hole:function(){
+    if(!this.ctx || this.muted) return;
+    var c = this.ctx, t = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    var lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(68, t);
+    o.frequency.exponentialRampToValueAtTime(138, t+0.55);
+    o.frequency.exponentialRampToValueAtTime(92, t+1.15);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(300, t);
+    f.frequency.exponentialRampToValueAtTime(1900, t+0.6);
+    f.frequency.exponentialRampToValueAtTime(420, t+1.15);
+    f.Q.value = 5;
+    lfo.type = 'sine'; lfo.frequency.value = 7; lg.gain.value = 9;
+    lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.085, t+0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+1.2);
+    o.connect(f); f.connect(g); g.connect(this.sfx);
+    o.start(t); o.stop(t+1.25);
+    lfo.start(t); lfo.stop(t+1.25);
+    this._nz(t, 0.95, 0.05, 620, 2, 'bandpass', 3.2);
+  },
+  /* dramatic warning chord when a boss wave spawns */
+  boss:function(){
+    if(!this.ctx || this.muted) return;
+    var c = this.ctx, t = c.currentTime, self = this;
+    this._tone(t, 330, 0.26, 'sawtooth', 0.055, 1.6);
+    this._tone(t+0.28, 440, 0.26, 'sawtooth', 0.055, 1.6);
+    [220, 261.63, 329.63, 440].forEach(function(f, i){
+      self._tone(t+0.52+i*0.008, f, 1.0, 'sawtooth', 0.045, 1);
+    });
+    this._tone(t+0.52, 55, 1.0, 'sine', 0.17, 0.9);
+    this._nz(t+0.48, 0.8, 0.08, 520, 0.8, 'lowpass', 0.4);
+    this._nz(t+0.5, 0.5, 0.05, 4200, 1.4, 'highpass', 1.4);
   },
   coin:function(){
-    this.tone(1180,0.055,'square',0.06,1);
-    this.tone(1760,0.075,'square',0.05,1,0.045);
+    if(!this.ctx || this.muted) return;
+    var t = this.ctx.currentTime;
+    this._tone(t, 1174.7, 0.055, 'square', 0.05, 1);
+    this._tone(t+0.045, 1760, 0.09, 'square', 0.04, 1);
+    this._tone(t+0.045, 3520, 0.05, 'sine', 0.012, 1);
   },
   chime:function(){
-    var self=this;
-    [523,659,784].forEach(function(f,i){ self.tone(f,0.22,'triangle',0.085,1,i*0.055); });
+    if(!this.ctx || this.muted) return;
+    var t = this.ctx.currentTime, self = this;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){
+      self._tone(t + i*0.055, f, 0.5, 'sine', 0.045, 1);
+      self._tone(t + i*0.055, f*2, 0.24, 'sine', 0.012, 1);
+    });
   },
+  /* shimmering fanfare for a skill fusion */
   fusion:function(){
-    var self=this;
-    [523,659,784,1047,1319].forEach(function(f,i){ self.tone(f,0.3,'square',0.075,1,i*0.075); });
-    this.noise(0.6,0.09,2200,1,'bandpass',1.7);
+    if(!this.ctx || this.muted) return;
+    var t = this.ctx.currentTime, self = this;
+    var seq = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093];
+    seq.forEach(function(f, i){
+      self._tone(t + i*0.062, f, 0.45, 'triangle', 0.05, 1);
+      self._tone(t + i*0.062, f*2, 0.26, 'sine', 0.018, 1);
+    });
+    this._tone(t, 130.81, 0.9, 'sawtooth', 0.045, 1);
+    this._tone(t+0.05, 65.4, 0.9, 'sine', 0.1, 1);
+    this._nz(t, 0.75, 0.065, 2600, 1, 'bandpass', 2.4);
+    this._nz(t+0.16, 0.55, 0.045, 5200, 2, 'highpass', 1.7);
   },
-  wave:function(){
-    var self=this;
-    [392,523,659,784].forEach(function(f,i){ self.tone(f,0.17,'triangle',0.07,1,i*0.045); });
+  wave:function(boss){
+    if(!this.ctx || this.muted) return;
+    var t = this.ctx.currentTime, self = this;
+    var notes = boss ? [392, 466.16, 587.33, 784] : [392, 523.25, 659.25, 783.99];
+    notes.forEach(function(f, i){
+      self._tone(t + i*0.048, f, 0.18, 'triangle', 0.055, 1);
+      self._tone(t + i*0.048, f*2, 0.12, 'sine', 0.015, 1);
+    });
+    this._tone(t, 98, 0.28, 'sine', 0.09, 1);
   },
   over:function(){
-    var self=this;
-    [440,349,262,196].forEach(function(f,i){ self.tone(f,0.42,'sawtooth',0.09,0.92,i*0.13); });
-    this.noise(0.7,0.1,300,0.6,'lowpass',0.5);
+    if(!this.ctx || this.muted) return;
+    this.setMood('soft');
+    this.setIntensity(0);
+    var t = this.ctx.currentTime, self = this;
+    [440, 392, 329.63, 261.63, 196].forEach(function(f, i){
+      self._tone(t + i*0.15, f, 0.55, 'sawtooth', 0.05, 0.96);
+      self._tone(t + i*0.15, f*0.5, 0.6, 'triangle', 0.045, 1);
+    });
+    this._tone(t, 65.4, 1.1, 'sine', 0.11, 0.9);
+    this._nz(t, 1.0, 0.07, 320, 0.6, 'lowpass', 0.5);
+  },
+
+  /* ---------- BGM voices ---------- */
+  mPad:function(t, notes, dur, bright){
+    var c = this.ctx;
+    if(!c) return;
+    var g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.Q.value = 0.8;
+    var cut = 750 + 700 * (bright || 1);
+    f.frequency.setValueAtTime(cut*0.55, t);
+    f.frequency.linearRampToValueAtTime(cut, t + dur*0.45);
+    f.frequency.linearRampToValueAtTime(cut*0.65, t + dur);
+    var atk = Math.min(0.85, dur*0.3), rel = Math.min(1.3, dur*0.45);
+    var lvl = 0.055;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(lvl, t + atk);
+    g.gain.setValueAtTime(lvl, Math.max(t + atk, t + dur - rel));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    for(var i=0;i<notes.length;i++){
+      for(var d=0;d<2;d++){
+        var o = c.createOscillator();
+        o.type = d ? 'sawtooth' : 'triangle';
+        o.frequency.value = this.mtof(notes[i]);
+        o.detune.value = d ? -7 : 7;
+        o.connect(f);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+    }
+    f.connect(g); g.connect(this.padG);
+  },
+  mBass:function(t, freq, vol, dur){
+    var c = this.ctx;
+    if(!c) return;
+    var o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.value = freq;
+    f.type = 'lowpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(460, t);
+    f.frequency.exponentialRampToValueAtTime(170, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.004, vol), t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(this.bassG);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  mArp:function(t, freq, vol){
+    var c = this.ctx;
+    if(!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(this.arpG);
+    o.start(t); o.stop(t + 0.18);
+  },
+  mHat:function(t, vol){
+    this._nz(t, 0.05, vol, 7200, 1.6, 'highpass', 1, this.drumG);
+  },
+  mKick:function(t, vol){
+    var c = this.ctx;
+    if(!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g); g.connect(this.drumG);
+    o.start(t); o.stop(t + 0.22);
+  }
+};
+
+/* =====================================================================
+   1b. procedural arcade BGM (lookahead scheduler)
+   ===================================================================== */
+var BGM = {
+  on:false, timer:0, nextTime:0, step:0,
+  bpm:112, targetBpm:112, mood:'normal', lev:0, tlev:0,
+  CHORD:[ [57,60,64], [53,57,60], [60,64,67], [55,59,62] ],   /* Am - F - C - G */
+  ROOT:[45, 41, 48, 43],
+  updateTempo:function(){
+    this.targetBpm = (this.mood === 'soft') ? 86 : (this.tlev > 0.5 ? 118 : 112);
+  },
+  play:function(){
+    if(this.on || !AU.ctx) return;
+    this.on = true;
+    this.step = 0;
+    this.nextTime = 0;
+    if(this.timer) clearInterval(this.timer);
+    this.timer = setInterval(function(){ BGM.tick(); }, 25);
+  },
+  stop:function(){
+    this.on = false;
+    if(this.timer){ clearInterval(this.timer); this.timer = 0; }
+  },
+  tick:function(){
+    var c = AU.ctx;
+    if(!c || !this.on) return;
+    if(AU.muted || c.state !== 'running'){ this.nextTime = 0; return; }
+    var now = c.currentTime;
+    if(this.nextTime <= 0 || this.nextTime < now - 0.05) this.nextTime = now + 0.03;
+    var horizon = now + 0.12, guard = 0;
+    while(this.nextTime < horizon && guard < 20){
+      this.bpm += (this.targetBpm - this.bpm) * 0.08;
+      this.lev += (this.tlev - this.lev) * 0.1;
+      this.sched(this.nextTime);
+      this.nextTime += 60 / this.bpm / 4;
+      guard++;
+    }
+  },
+  sched:function(t){
+    var step = this.step++ % 64;
+    var bar = (step / 16) | 0;
+    var s = step % 16;
+    var soft = (this.mood === 'soft');
+    var lev = this.lev;
+    var CH = this.CHORD[bar];
+    var ROOT = AU.mtof(this.ROOT[bar]);
+    var barSec = 60 / this.bpm * 4;
+
+    /* warm pad, one chord per bar */
+    if(s === 0) AU.mPad(t, CH, barSec * 1.06, (soft ? 0.35 : 1) + 0.5 * lev);
+
+    /* steady pulse bass (quarter + off-beat 8ths; 16ths when the boss is up) */
+    if(soft){
+      if(s === 0) AU.mBass(t, ROOT, 0.14, barSec * 0.55);
+      if(s === 8) AU.mBass(t, ROOT, 0.085, barSec * 0.4);
+    }else{
+      if(s % 4 === 0) AU.mBass(t, ROOT, s === 0 ? 0.22 : 0.17, 0.17);
+      else if(s % 4 === 2) AU.mBass(t, ROOT, 0.11, 0.12);
+      if(lev > 0.45 && s % 2 === 1) AU.mBass(t, ROOT * 2, 0.05, 0.07);
+    }
+
+    /* sparkling arpeggio over the chord */
+    if((!soft && s % 2 === 0) || (soft && s % 8 === 0)){
+      var ARI = [0,1,2,1,0,2,1,2];
+      var idx = ARI[(s >> 1) % 8];
+      var oct = soft ? 12 : (step >= 32 ? 24 : 12);
+      var af = AU.mtof(CH[idx] + oct);
+      AU.mArp(t, af, (soft ? 0.022 : 0.042) * (s % 8 === 0 ? 1.3 : 1));
+    }
+
+    /* percussion push */
+    if(!soft){
+      if(s === 0 || s === 8) AU.mKick(t, 0.13);
+      if(s % 4 === 2) AU.mHat(t, 0.075);
+      if(lev > 0.45 && s % 2 === 1) AU.mHat(t, 0.038);
+    }
   }
 };
 
@@ -662,7 +1073,7 @@ function spawnClone(parent, ang){
   if(G.balls.length > G.maxBalls) G.maxBalls = G.balls.length;
 }
 function splitRing(bp, b){
-  AU.bumper();
+  AU.bumper('split');
   var ang = Math.atan2(b.vy, b.vx);
   spawnClone(b, ang + (Math.random()<0.5?-0.16:0.16));
   b.dmg *= 0.96;
@@ -928,7 +1339,7 @@ function checkClear(){
    ===================================================================== */
 function bumperEffect(bp, b){
   if(bp.kind === 'energy'){
-    AU.bumper();
+    AU.bumper('energy');
     AU.zap();
     gainXp(6);
     G.score += 5;
@@ -948,7 +1359,7 @@ function bumperEffect(bp, b){
     }
     burst(bp.x,bp.y,6,'#9df6ff',180);
   }else if(bp.kind === 'split'){
-    AU.bumper();
+    AU.bumper('split');
     if(G.balls.length < 80){
       for(var k=0;k<2;k++){
         var a = rnd(-Math.PI, 0);
@@ -959,7 +1370,7 @@ function bumperEffect(bp, b){
     addRing(bp.x,bp.y,58,'#4dffd2',2.5);
     burst(bp.x,bp.y,7,'#4dffd2',190);
   }else{
-    AU.coin();
+    AU.bumper('coin');
     G.score += 18;
     G.coins++;
     addText(bp.x, bp.y-24, '+18', '#ffd166', 12);
@@ -989,8 +1400,11 @@ function nextWave(){
   G.pending = 0;
   G.holes.length = 0;
   makeBumpers();
-  banner('WAVE ' + G.wave, G.wave%5===0 ? '⚠️ BOSS WAVE' : (G.wave===1?'벽돌을 부숴라!':''));
-  AU.wave();
+  var bossWave = (G.wave % 5 === 0);
+  banner('WAVE ' + G.wave, bossWave ? '⚠️ BOSS WAVE' : (G.wave===1?'벽돌을 부숴라!':''));
+  AU.setMood('normal');
+  AU.setIntensity(bossWave ? 1 : 0);
+  if(bossWave) AU.boss(); else AU.wave();
   updateHUD();
 }
 function waveClear(){
@@ -1091,6 +1505,7 @@ function openDraft(mode){
   wrap.innerHTML = html;
   $('draft').classList.remove('hidden');
   AU.chime();
+  AU.setMood('soft');
 }
 function pickOffer(i){
   var o = G.offers[i];
@@ -1113,6 +1528,7 @@ function pickOffer(i){
   }
   G.offers = null;
   $('draft').classList.add('hidden');
+  AU.setMood('normal');
   renderSkillChips();
   updateHUD();
   if(G.draftMode === 'nextWave'){
@@ -1253,7 +1669,7 @@ function physics(dt){
       });
       G.holeT = Math.max(2.4, 6.4 - G.skills.blackhole*0.95 - (G.fusions.galaxy?1.2:0));
       addRing(G.holes[G.holes.length-1].x, G.holes[G.holes.length-1].y, 90, '#b18cff', 3);
-      AU.zap();
+      AU.hole();
     }
   }
   for(var h=G.holes.length-1;h>=0;h--){
@@ -2080,8 +2496,8 @@ $('speedBtn').addEventListener('click', function(e){ e.preventDefault(); AU.on()
 $('recallBtn').addEventListener('click', function(e){ e.preventDefault(); AU.on(); recall(); });
 $('muteBtn').addEventListener('click', function(e){
   e.preventDefault();
-  AU.on();
-  AU.muted = !AU.muted;
+  AU.unlock();
+  AU.setMuted(!AU.muted);
   try{ localStorage.setItem(MUTE_KEY, AU.muted?'1':'0'); }catch(err){}
   if(!AU.muted) AU.coin();
   updateHUD();
@@ -2100,6 +2516,16 @@ $('retryBtn').addEventListener('click', function(e){
 /* =====================================================================
    17. boot
    ===================================================================== */
+/* iOS Safari hard unlock: any real touch flips the context to "running".
+   The silent 1-sample buffer + resume are done inside the gesture, and
+   coming back from the background re-resumes it too. */
+['touchstart','touchend','pointerdown','click'].forEach(function(ev){
+  window.addEventListener(ev, function(){ AU.unlock(); }, { passive:true, capture:true });
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){ AU.unlock(); }
+});
+
 function boot(){
   resize();
   // showcase formation behind the start overlay
