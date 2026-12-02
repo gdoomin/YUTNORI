@@ -932,7 +932,7 @@ function bumperEffect(bp, b){
     AU.zap();
     gainXp(6);
     G.score += 5;
-    addText(bp.x, bp.y-24, '⚡ +6XP', '#9df6ff', 11);
+    addText(bp.x, bp.y-24, '+6XP', '#9df6ff', 11);
     addRing(bp.x,bp.y,52,'#9df6ff',2);
     // zap nearest block
     var best = null, bd = 1e9;
@@ -1545,14 +1545,16 @@ function drawBlocks(){
       }
     }else if(b.type === 'bomb'){
       var fp = 0.6+0.4*Math.sin(G.t*7 + b.fuseT);
+      var bomX = bx+bw-9, bomY = by+bh-9;
+      CTX.fillStyle = 'rgba(28,12,4,.82)';
+      CTX.beginPath(); CTX.arc(bomX,bomY,4.4,0,Math.PI*2); CTX.fill();
+      CTX.strokeStyle = 'rgba(255,240,180,.9)';
+      CTX.lineWidth = 1.4;
+      CTX.beginPath(); CTX.moveTo(bomX+2.6,bomY-3.1); CTX.lineTo(bomX+5,bomY-6); CTX.stroke();
       CTX.globalAlpha = alpha*fp;
       CTX.fillStyle = '#fff3b0';
-      CTX.beginPath(); CTX.arc(bx+bw-8, by+7, 2.2, 0, Math.PI*2); CTX.fill();
+      CTX.beginPath(); CTX.arc(bomX+5.2,bomY-6.4,1.7,0,Math.PI*2); CTX.fill();
       CTX.globalAlpha = alpha;
-      CTX.font = '700 ' + Math.round(bh*0.34) + 'px -apple-system,system-ui,sans-serif';
-      CTX.textAlign = 'right';
-      CTX.textBaseline = 'top';
-      CTX.fillText('💣', bx+bw-3, by+bh*0.4);
     }else if(b.type === 'boss'){
       CTX.strokeStyle = 'rgba(255,214,102,.95)';
       CTX.lineWidth = 2;
@@ -1616,7 +1618,6 @@ function drawBumpers(){
     var bp = G.bumpers[i];
     var pulse = 1 + bp.pulse*0.16;
     var col = bp.kind==='energy' ? '#5ce6ff' : bp.kind==='split' ? '#4dffd2' : '#ffd166';
-    var icon = bp.kind==='energy' ? '⚡' : bp.kind==='split' ? '×2' : '💰';
     CTX.save();
     CTX.translate(bp.x,bp.y);
     CTX.scale(pulse,pulse);
@@ -1648,10 +1649,22 @@ function drawBumpers(){
     CTX.stroke();
 
     CTX.fillStyle = '#08111e';
-    CTX.font = '900 ' + (bp.kind==='split'? 13 : 15) + 'px -apple-system,system-ui,sans-serif';
     CTX.textAlign='center'; CTX.textBaseline='middle';
-    if(bp.kind==='coin'){ CTX.font = '700 14px -apple-system,system-ui,sans-serif'; }
-    CTX.fillText(icon, 0, 1);
+    if(bp.kind === 'energy'){
+      CTX.beginPath();
+      CTX.moveTo(2.5,-9.5); CTX.lineTo(-5,1.2); CTX.lineTo(-0.6,1.2);
+      CTX.lineTo(-2.2,9.5); CTX.lineTo(5.4,-1.4); CTX.lineTo(0.8,-1.4);
+      CTX.closePath(); CTX.fill();
+    }else if(bp.kind === 'split'){
+      CTX.font = '900 13px -apple-system,system-ui,sans-serif';
+      CTX.fillText('×2', 0, 1);
+    }else{
+      CTX.beginPath(); CTX.arc(0,0,bp.r*0.52,0,Math.PI*2);
+      CTX.strokeStyle = 'rgba(90,58,0,.65)'; CTX.lineWidth = 1.6; CTX.stroke();
+      CTX.fillStyle = '#5a3a00';
+      CTX.font = '900 15px -apple-system,system-ui,sans-serif';
+      CTX.fillText('₩', 0, 1.5);
+    }
     CTX.restore();
   }
 }
