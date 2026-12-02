@@ -341,7 +341,7 @@ var AU = {
 var CV = $('cv');
 var CTX = CV.getContext('2d');
 var W = 390, H = 700, DPR = 1;
-var GRAV = 1250, WALL_E = 0.945, BLOCK_E = 0.965;
+var GRAV = 820, WALL_E = 0.965, BLOCK_E = 0.975;
 var BALL_R = 7, LAUNCH_SPEED = 1140, STEP = 1/120;
 
 var GRID = { cols:7, mx:11, gap:5, topY:24 };
@@ -411,9 +411,9 @@ function makeStars(){
 }
 function makeBumpers(){
   G.bumpers = [
-    { kind:'energy', x:W*0.50, y:H*0.705, r:20, pulse:0, cd:0 },
-    { kind:'split',  x:W*0.235,y:H*0.825, r:19, pulse:0, cd:0 },
-    { kind:'coin',   x:W*0.765,y:H*0.825, r:19, pulse:0, cd:0 }
+    { kind:'energy', x:W*0.235, y:H*0.705, r:20, pulse:0, cd:0 },
+    { kind:'coin',   x:W*0.765, y:H*0.705, r:20, pulse:0, cd:0 },
+    { kind:'split',  x:W*0.5,   y:H*0.805, r:21, pulse:0, cd:0 }
   ];
 }
 function resize(){
@@ -452,7 +452,7 @@ if(window.ResizeObserver){
    ===================================================================== */
 var SKILLS = {
   multi:     { icon:'🔵', name:'멀티볼', color:'#4ea8ff',
-    desc:function(l){ return '한 번에 발사하는 볼 +1개 (볼 '+(2+l)+'개 → '+(3+l)+'개)'; } },
+    desc:function(l){ return '한 번에 발사하는 볼 +1개 (볼 '+(3+l)+'개 → '+(4+l)+'개)'; } },
   lightning: { icon:'⚡', name:'연쇄 번개', color:'#ffe14d',
     desc:function(l){ return '블록 타격 시 '+(22+18*l)+'% 확률로 주변 블록에 번개 연쇄 ('+(1+0.35*(l+1)).toFixed(1)+' 피해)'; } },
   explode:   { icon:'💣', name:'폭발탄', color:'#ff7a3d',
@@ -477,7 +477,7 @@ var FUSIONS = {
     desc:'관통 볼이 폭발을 일으키고 공격력 +60%, 볼이 붉게 타오릅니다.', color:'#ff7a3d' }
 };
 
-function ballsPerVolley(){ return 2 + G.skills.multi; }
+function ballsPerVolley(){ return 3 + G.skills.multi; }
 function ballDamage(){ return 1 + 0.6*G.skills.power; }
 function ballRadius(){
   var r = BALL_R + Math.min(3, 0.5*G.skills.power);
@@ -505,7 +505,7 @@ function updateHUD(){
   $('muteBtn').textContent = AU.muted ? '🔇' : '🔊';
   var sp = [1,2,3][G.speedIdx];
   $('speedBtn').textContent = sp+'×';
-  var auto = (G.phase==='volley' && G.turnT>3.2);
+  var auto = (G.phase==='volley' && G.turnT>2.6);
   $('speedBtn').classList.toggle('auto', !!auto);
   $('recallBtn').classList.toggle('dim', !(G.phase==='volley' && G.balls.length>0));
 }
@@ -568,7 +568,7 @@ function spawnWave(n){
   G.blocks.length = 0;
   var rows = clamp(2 + Math.ceil(n/2), 3, 7);
   var isBoss = (n % 5 === 0);
-  var base = 1 + Math.floor(n*0.72);
+  var base = 1 + Math.floor((n-1)*0.58);
   var cells = [];
   for(var r=0;r<rows;r++) for(var c=0;c<GRID.cols;c++) cells.push([r,c]);
   var bossSet = {};
@@ -579,7 +579,7 @@ function spawnWave(n){
     if(bossSet[cr+','+cc]) continue;
     var x = GRID.mx + cc*(cellW+GRID.gap);
     var y = GRID.topY + cr*(cellH+GRID.gap);
-    var type = 'normal', hp = base + rndi(0,2), roll = Math.random();
+    var type = 'normal', hp = base + (Math.random()<0.5 ? 0 : rndi(1,2)), roll = Math.random();
     if(roll < 0.145){ type='armor'; hp = Math.round(hp*2.1); }
     else if(roll < 0.265){ type='bomb'; hp = Math.max(1, Math.round(hp*0.72)); }
     G.blocks.push(mkBlock(x,y,cellW,cellH,hp,type,cr,cr));
@@ -641,6 +641,36 @@ function spawnMini(parent){
   };
   if(G.balls.length < 90) G.balls.push(b);
 }
+function spawnClone(parent, ang){
+  if(G.balls.length >= 80) return;
+  var sp = Math.min(1900, Math.hypot(parent.vx,parent.vy) * 1.02);
+  var b = {
+    id: ++UID,
+    x: parent.x, y: parent.y,
+    vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp,
+    r: parent.r,
+    dmg: parent.dmg*0.9,
+    mini: parent.mini,
+    life: parent.life,
+    dead: false,
+    trail: [],
+    sparkT: 0,
+    glow: parent.glow,
+    pierce: parent.pierce
+  };
+  G.balls.push(b);
+  if(G.balls.length > G.maxBalls) G.maxBalls = G.balls.length;
+}
+function splitRing(bp, b){
+  AU.bumper();
+  var ang = Math.atan2(b.vy, b.vx);
+  spawnClone(b, ang - 0.19);
+  spawnClone(b, ang + 0.19);
+  b.dmg *= 0.95;
+  addText(bp.x, bp.y - 28, '×2', '#4dffd2', 14);
+  addRing(bp.x, bp.y, bp.r*2.6, '#4dffd2', 2.6);
+  burst(bp.x, bp.y, 8, '#4dffd2', 200);
+}
 
 function updateBall(b, dt){
   b.vy += GRAV*dt;
@@ -660,6 +690,15 @@ function updateBall(b, dt){
     var d = Math.sqrt(dx*dx+dy*dy);
     var minD = bp.r + b.r;
     if(d > 0.0001 && d < minD){
+      if(bp.kind === 'split'){
+        // ring: balls pass through and double
+        if(bp.cd <= 0){
+          bp.cd = 0.16;
+          bp.pulse = 1;
+          splitRing(bp, b);
+        }
+        continue;
+      }
       var nx = dx/d, ny = dy/d;
       b.x = bp.x + nx*minD;
       b.y = bp.y + ny*minD;
@@ -711,6 +750,7 @@ function updateBall(b, dt){
       b.vx -= (1+BLOCK_E)*vn2*nX;
       b.vy -= (1+BLOCK_E)*vn2*nY;
       b.vx += rnd(-26,26);
+      b.vy -= 70;   // upward bias keeps the ball ricocheting in the wall
     }
     break;
   }
@@ -1131,7 +1171,7 @@ function newGame(){
    ===================================================================== */
 function effSpeed(){
   var s = [1,2,3][G.speedIdx];
-  if(G.phase === 'volley' && G.turnT > 3.2) s = 3;
+  if(G.phase === 'volley' && G.turnT > 2.6) s = 3;
   return s;
 }
 function physics(dt){
