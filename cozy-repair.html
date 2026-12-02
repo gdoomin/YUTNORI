@@ -38,7 +38,7 @@
   .icon-btn.muted{opacity:.55}
   .steps{display:flex;gap:5px;list-style:none;margin:8px 0 0;padding:0}
   .steps li{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:9.5px;font-weight:900;
-    color:#b2946f;background:rgba(255,255,255,.5);border-radius:999px;padding:4px 1px;border:1px solid transparent;transition:.2s}
+    color:#9a7a56;background:rgba(255,255,255,.72);border-radius:999px;padding:4px 1px;border:1px solid transparent;transition:.2s}
   .steps li i{font-style:normal;width:14px;height:14px;border-radius:50%;background:#e9d7bb;color:#a98a66;
     display:grid;place-items:center;font-size:8.5px;font-weight:900}
   .steps li.on{color:#fff;background:linear-gradient(180deg,#93cfae,#5fae8a);box-shadow:0 2px 0 #468a6a}
@@ -73,10 +73,11 @@
     gap:5px;padding:6px 12px 0;position:relative}
   .bench{width:100%;flex:1 1 auto;min-height:0;border-radius:20px 20px 16px 16px;display:flex;align-items:center;justify-content:center;
     position:relative;
-    background:
-      repeating-linear-gradient(92deg,rgba(140,95,50,.09) 0 3px,rgba(255,255,255,0) 3px 26px),
-      repeating-linear-gradient(2deg,rgba(255,255,255,.12) 0 5px,rgba(160,110,60,.07) 5px 19px),
-      linear-gradient(180deg,#e3bd90,#cfa171 55%,#bd8b5b);
+    background-image:
+      repeating-linear-gradient(180deg,rgba(110,72,36,.22) 0 1px,rgba(255,255,255,0) 1px 58px),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.30) 0 1px,rgba(255,255,255,0) 1px 96px),
+      repeating-linear-gradient(88deg,rgba(150,98,50,.05) 0 2px,rgba(150,98,50,0) 2px 13px),
+      linear-gradient(180deg,#e7c398,#d0a374 58%,#bb8958);
     box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(120,80,40,.3),0 6px 16px rgba(140,100,60,.16);
     border:1px solid rgba(150,105,60,.4)}
   .bench::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -85,7 +86,7 @@
   .hint{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#8a6a46;text-align:center;min-height:14px;
     max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  .device{position:relative;height:min(42vh,350px);aspect-ratio:300/340;border-radius:26px;
+  .device{position:relative;height:min(44vh,356px);aspect-ratio:300/340;border-radius:26px;
     background:linear-gradient(160deg,#fffdf8,#f1e7d5 58%,#e3d6c0);
     box-shadow:0 15px 24px rgba(90,60,30,.28),inset 0 2px 0 #fff,inset 0 -7px 14px rgba(150,120,80,.2);
     border:1px solid rgba(170,140,100,.35)}
@@ -186,7 +187,7 @@
     animation:floatup .8s ease-out forwards}
   @keyframes floatup{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-190%)}}
 
-  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:95;
+  .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 140px);transform:translateX(-50%);z-index:95;
     background:rgba(60,44,28,.92);color:#fff;font-size:11px;font-weight:800;padding:8px 14px;border-radius:999px;
     box-shadow:0 6px 16px rgba(0,0,0,.25);max-width:86%;text-align:center;line-height:1.35;
     animation:toastin .24s ease-out}
@@ -973,6 +974,8 @@ function tapScrew(i, el){
 
   s.taken = true;
   el.classList.add('out');
+  el.setAttribute('aria-hidden', 'true');
+  setTimeout(function(){ el.style.visibility = 'hidden'; }, 320);
   var hole = document.createElement('span');
   hole.className = 'hole';
   hole.style.left = s.x.toFixed(2) + '%';
@@ -1088,7 +1091,7 @@ function setupDust(){
     cells: new Set(),
     total: 100,
     done: false,
-    brush: Math.max(22, rect.width * 0.12),
+    brush: Math.max(24, rect.width * 0.15),
     ctx: ctx,
     cv: cv,
     pct: 0
