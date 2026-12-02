@@ -1226,7 +1226,9 @@ function computeResult(){
   const skill = 0.55 + st.k/240 + st.m/300;
   const income = c.gdp * tierMul * skill;
   const save = 0.07 + st.m/700 + st.k/900;
-  let nw = income * years * save * life.luck * (life.alive ? 1.05 : 0.92);
+  // 소비·부양·생애주기를 반영한 누적 보정 (실제 가구 순자산 분포에 맞춤)
+  const ACC = 0.32;
+  let nw = income * years * save * life.luck * ACC * (life.alive ? 1.05 : 0.92);
   nw = Math.max(60, nw);
   const top = percentile(nw);
   const grade = gradeOf(top);
