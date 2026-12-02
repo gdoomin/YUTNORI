@@ -123,6 +123,8 @@
     letter-spacing:-.45px;color:#221b11;text-wrap:balance;word-break:keep-all}
   .card-text.pop{animation:txtpop .5s cubic-bezier(.2,.9,.3,1)}
   @keyframes txtpop{0%{opacity:0;transform:translateY(10px) scale(.98)}100%{opacity:1;transform:none}}
+  .card-hint{position:absolute;left:0;right:0;bottom:20px;z-index:2;text-align:center;
+    font-size:9.5px;font-weight:900;letter-spacing:2.4px;color:#b3a37c}
   .stamp{position:absolute;top:50%;z-index:4;padding:9px 13px;border:3.5px solid var(--sc,#d9433a);border-radius:9px;
     color:var(--sc,#d9433a);font-size:17px;font-weight:900;letter-spacing:.5px;white-space:nowrap;
     background:rgba(255,255,255,.35);opacity:0;pointer-events:none;
@@ -293,6 +295,7 @@
           <div class="card-icon" id="card-icon">👶</div>
           <div class="card-age" id="card-age">3세</div>
           <p class="card-text" id="card-text"></p>
+          <div class="card-hint">◀ 밀어서 선택 ▶</div>
           <div class="stamp left" id="stamp-left">← 선택지 A<span class="sub">SWIPE LEFT</span></div>
           <div class="stamp right" id="stamp-right">선택지 B →<span class="sub">SWIPE RIGHT</span></div>
         </article>
@@ -1130,7 +1133,7 @@ function showResult(choice, fx, before){
 
 function advance(){
   clearTimeout(resultTimer);
-  if(life.phase !== 'result') return;
+  if(life.phase !== 'result' || life.done) return;
   el.result.classList.remove('show');
   el.result.style.pointerEvents = 'none';
   if(life.stats.h <= 0){ die(); return; }
@@ -1141,6 +1144,8 @@ function advance(){
 }
 
 function die(){
+  if(life.phase === 'over') return;
+  life.phase = 'over';
   life.alive = false;
   const last = life.choices[life.choices.length - 1] || {};
   life.cause = last.d || DEFAULT_CAUSE[life.turn] || '원인을 알 수 없는 병';
@@ -1373,6 +1378,9 @@ function updateRecLabel(rec){
 }
 
 function endLife(alive){
+  if(life.done) return;
+  life.done = true;
+  life.phase = 'over';
   el.death.classList.remove('show');
   life.alive = alive;
   if(alive){
