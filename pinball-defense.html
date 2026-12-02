@@ -454,9 +454,9 @@ var SKILLS = {
   multi:     { icon:'🔵', name:'멀티볼', color:'#4ea8ff',
     desc:function(l){ return '한 번에 발사하는 볼 +1개 (볼 '+(3+l)+'개 → '+(4+l)+'개)'; } },
   lightning: { icon:'⚡', name:'연쇄 번개', color:'#ffe14d',
-    desc:function(l){ return '블록 타격 시 '+(22+18*l)+'% 확률로 주변 블록에 번개 연쇄 ('+(1+0.35*(l+1)).toFixed(1)+' 피해)'; } },
+    desc:function(l){ return '블록 타격 시 '+(22+18*l)+'% 확률로 주변 블록에 번개 연쇄 ('+(0.8+0.3*(l+1)).toFixed(1)+' 피해)'; } },
   explode:   { icon:'💣', name:'폭발탄', color:'#ff7a3d',
-    desc:function(l){ return '블록 파괴 시 충격파 폭발 (반경 '+Math.round(44+12*(l+1))+', '+(0.8+0.6*(l+1)).toFixed(1)+' 피해)'; } },
+    desc:function(l){ return '블록 파괴 시 충격파 폭발 (반경 '+Math.round(42+10*(l+1))+', '+(0.6+0.45*(l+1)).toFixed(1)+' 피해)'; } },
   split:     { icon:'🌀', name:'분열탄', color:'#4dffd2',
     desc:function(l){ return '블록 타격 시 '+(13+11*l)+'% 확률로 미니볼이 튀어나옴'; } },
   pierce:    { icon:'🔥', name:'화염 관통', color:'#ff5a5a',
@@ -484,10 +484,10 @@ function ballRadius(){
   return G.fusions.meteor ? r+1 : r;
 }
 function lightChance(){ return Math.min(0.75, 0.22*G.skills.lightning + (G.fusions.storm?0.2:0)); }
-function lightDmg(){ return (1 + 0.35*G.skills.lightning) * (G.fusions.storm?1.7:1); }
+function lightDmg(){ return (0.8 + 0.3*G.skills.lightning) * (G.fusions.storm?1.7:1); }
 function splitChance(){ return Math.min(0.62, 0.13*G.skills.split + (G.fusions.galaxy?0.15:0)); }
-function explodeRadius(){ return 44 + 12*G.skills.explode + (G.fusions.storm?26:0); }
-function explodeDmg(){ return 0.8 + 0.6*G.skills.explode; }
+function explodeRadius(){ return 42 + 10*G.skills.explode + (G.fusions.storm?26:0); }
+function explodeDmg(){ return 0.6 + 0.45*G.skills.explode; }
 
 /* =====================================================================
    6. HUD
@@ -568,7 +568,7 @@ function spawnWave(n){
   G.blocks.length = 0;
   var rows = clamp(2 + Math.ceil(n/2), 3, 7);
   var isBoss = (n % 5 === 0);
-  var base = 1 + Math.floor((n-1)*0.9);
+  var base = 1 + Math.floor((n-1)*1.45);
   var cells = [];
   for(var r=0;r<rows;r++) for(var c=0;c<GRID.cols;c++) cells.push([r,c]);
   var bossSet = {};
@@ -592,7 +592,7 @@ function spawnWave(n){
     var bhp = Math.round((base+2)*9 + n*8);
     G.blocks.push(mkBlock(bx,by,bw,bh,bhp,'boss',0,99));
   }
-  G.descend = Math.min(16, 3.6 + n*0.72);
+  G.descend = Math.min(18, 3.0 + n*0.62);
 }
 
 /* =====================================================================
