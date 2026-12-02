@@ -599,7 +599,7 @@ function spawnWave(n){
    9. ball physics
    ===================================================================== */
 function spawnBall(ang, dmgMul, mini){
-  if(G.balls.length >= 90) return;
+  if(G.balls.length >= 34) return;
   var sp = LAUNCH_SPEED * (1 + 0.03*G.skills.power);
   var r = mini ? ballRadius()*0.66 : ballRadius();
   var b = {
@@ -639,10 +639,10 @@ function spawnMini(parent){
     glow: '#9dffb0',
     pierce: false
   };
-  if(G.balls.length < 90) G.balls.push(b);
+  if(G.balls.length < 34) G.balls.push(b);
 }
 function spawnClone(parent, ang){
-  if(G.balls.length >= 80) return;
+  if(G.balls.length >= 34) return;
   var sp = Math.min(1900, Math.hypot(parent.vx,parent.vy) * 1.02);
   var b = {
     id: ++UID,
@@ -664,9 +664,8 @@ function spawnClone(parent, ang){
 function splitRing(bp, b){
   AU.bumper();
   var ang = Math.atan2(b.vy, b.vx);
-  spawnClone(b, ang - 0.19);
-  spawnClone(b, ang + 0.19);
-  b.dmg *= 0.95;
+  spawnClone(b, ang + (Math.random()<0.5?-0.16:0.16));
+  b.dmg *= 0.96;
   addText(bp.x, bp.y - 28, '×2', '#4dffd2', 14);
   addRing(bp.x, bp.y, bp.r*2.6, '#4dffd2', 2.6);
   burst(bp.x, bp.y, 8, '#4dffd2', 200);
@@ -707,7 +706,7 @@ function updateBall(b, dt){
       if(bp.kind === 'split'){
         // ring: balls pass through and double
         if(bp.cd <= 0){
-          bp.cd = 0.16;
+          bp.cd = 0.34;
           bp.pulse = 1;
           splitRing(bp, b);
         }
@@ -1665,30 +1664,35 @@ function drawBalls(){
     var b = G.balls[i];
     var tr = b.trail;
     if(tr.length > 1){
+      for(var k=1;k<tr.length;k++){
+        var al = (k/tr.length);
+        CTX.beginPath();
+        CTX.moveTo(tr[k-1].x,tr[k-1].y);
+        CTX.lineTo(tr[k].x,tr[k].y);
+        CTX.strokeStyle = b.glow;
+        CTX.lineCap = 'round';
+        CTX.globalAlpha = 0.055 + al*0.16;
+        CTX.lineWidth = b.r*0.55*al + 0.8;
+        CTX.stroke();
+      }
       CTX.beginPath();
-      CTX.moveTo(tr[0].x,tr[0].y);
-      for(var k=1;k<tr.length;k++) CTX.lineTo(tr[k].x,tr[k].y);
+      CTX.moveTo(tr[tr.length-1].x,tr[tr.length-1].y);
       CTX.lineTo(b.x,b.y);
-      CTX.strokeStyle = b.glow;
-      CTX.lineCap = 'round';
-      CTX.globalAlpha = 0.30;
-      CTX.lineWidth = b.r*1.15;
-      CTX.stroke();
-      CTX.globalAlpha = 0.12;
-      CTX.lineWidth = b.r*2.8;
+      CTX.globalAlpha = 0.2;
+      CTX.lineWidth = b.r*0.7;
       CTX.stroke();
     }
   }
   // glow orbs
   for(var j=0;j<G.balls.length;j++){
     var bb = G.balls[j];
-    var g = CTX.createRadialGradient(bb.x,bb.y,0,bb.x,bb.y,bb.r*2.6);
-    g.addColorStop(0, hexA(bb.glow, .85));
-    g.addColorStop(0.5, hexA(bb.glow, .22));
+    var g = CTX.createRadialGradient(bb.x,bb.y,0,bb.x,bb.y,bb.r*2.2);
+    g.addColorStop(0, hexA(bb.glow, .6));
+    g.addColorStop(0.5, hexA(bb.glow, .16));
     g.addColorStop(1, hexA(bb.glow, 0));
     CTX.globalAlpha = 1;
     CTX.fillStyle = g;
-    CTX.beginPath(); CTX.arc(bb.x,bb.y,bb.r*2.6,0,Math.PI*2); CTX.fill();
+    CTX.beginPath(); CTX.arc(bb.x,bb.y,bb.r*2.2,0,Math.PI*2); CTX.fill();
   }
   CTX.restore();
 
