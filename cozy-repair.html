@@ -1595,12 +1595,14 @@ function startStage(){
 function init(){
   Sound.setMuted(S.muted);
   $('soundBtn').textContent = S.muted ? '🔇' : '🔊';
+  $('soundBtn').setAttribute('aria-label', S.muted ? '효과음 꺼짐' : '효과음 켜짐');
   $('soundBtn').classList.toggle('muted', S.muted);
   $('soundBtn').addEventListener('click', function(){
     S.muted = !S.muted;
     LS.set('cozy.muted', S.muted);
     Sound.setMuted(S.muted);
     this.textContent = S.muted ? '🔇' : '🔊';
+    this.setAttribute('aria-label', S.muted ? '효과음 꺼짐' : '효과음 켜짐');
     this.classList.toggle('muted', S.muted);
     if(!S.muted) Sound.screw();
   });
